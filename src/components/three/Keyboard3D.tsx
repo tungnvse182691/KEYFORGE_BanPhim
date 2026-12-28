@@ -2,6 +2,7 @@ import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { RoundedBox } from "@react-three/drei";
 import * as T from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
 import type { StudioConfig } from "../../lib/studio";
 import { layouts, type Key } from "../../lib/layouts";
@@ -19,7 +20,7 @@ function texture(
   paint(canvas.getContext("2d")!);
   const map = new T.CanvasTexture(canvas);
   map.colorSpace = T.SRGBColorSpace;
-  map.anisotropy = 16;
+  map.anisotropy = 4;
   return map;
 }
 
@@ -50,7 +51,7 @@ function capGeometry(w: number, group: Key[]) {
     uv: number[] = [],
     faces: number[] = [],
     colors: number[] = [];
-  const steps = 5,
+  const steps = 3,
     stride = 4 * (steps + 1);
   const rings = [
     [-0.117, 0.028, 0.1, 0.22],
@@ -428,6 +429,35 @@ function grain() {
     }
   });
 }
+function Feet({ width, depth }: { width: number; depth: number }) {
+  const ref = useRef<T.InstancedMesh>(null!);
+  const geometry = useMemo(
+    () => new RoundedBoxGeometry(1.75, 0.13, 0.6, 2, 0.06),
+    [],
+  );
+  useLayoutEffect(() => () => geometry.dispose(), [geometry]);
+  useLayoutEffect(() => {
+    let i = 0;
+    const matrix = new T.Matrix4();
+    for (const x of [-1, 1])
+      for (const z of [-1, 1])
+        ref.current.setMatrixAt(
+          i++,
+          matrix.makeTranslation(
+            x * (width / 2 - 1.5),
+            -0.998,
+            z * (depth / 2 - 0.65),
+          ),
+        );
+    ref.current.instanceMatrix.needsUpdate = true;
+    ref.current.computeBoundingSphere();
+  }, [width, depth]);
+  return (
+    <instancedMesh ref={ref} args={[geometry, undefined, 4]}>
+      <meshStandardMaterial color="#252423" roughness={0.8} />
+    </instancedMesh>
+  );
+}
 function Underside({ layout }: { layout: StudioConfig["layout"] }) {
   const { width, depth } = layouts[layout];
   const label = useMemo(
@@ -463,7 +493,7 @@ function Underside({ layout }: { layout: StudioConfig["layout"] }) {
   );
   useLayoutEffect(() => () => label.dispose(), [label]);
   return (
-    <group position-y={-0.945} rotation-x={Math.PI / 2}>
+    <group name="underside" position-y={-0.945} rotation-x={Math.PI / 2}>
       <mesh>
         <planeGeometry args={[5.7, 2.05]} />
         <meshStandardMaterial transparent map={label} roughness={0.65} />
@@ -622,18 +652,7 @@ export default function Keyboard3D({
     <group ref={stack}>
       <group name="case">
         <Underside layout={layout} />
-        {[-1, 1].flatMap((x) =>
-          [-1, 1].map((z) => (
-            <RoundedBox
-              key={x + "," + z}
-              args={[1.75, 0.13, 0.6]}
-              radius={0.06}
-              position={[x * (width / 2 - 1.5), -0.998, z * (depth / 2 - 0.65)]}
-            >
-              <meshStandardMaterial color="#252423" roughness={0.8} />
-            </RoundedBox>
-          )),
-        )}
+        <Feet width={width} depth={depth} />
         <group
           position={[
             -width * 0.31,

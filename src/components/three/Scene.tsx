@@ -49,7 +49,15 @@ const StudioLight = memo(function StudioLight() {
 
 // A baked contact shadow follows the case as the stack opens. Keeping it in
 // model space avoids extra depth passes and a scaled shadow camera.
-function CaseShadow({ width, depth }: { width: number; depth: number }) {
+function CaseShadow({
+  width,
+  depth,
+  dynamic,
+}: {
+  width: number;
+  depth: number;
+  dynamic: boolean;
+}) {
   const map = useMemo(() => {
     const canvas = document.createElement("canvas");
     canvas.width = 512;
@@ -63,15 +71,17 @@ function CaseShadow({ width, depth }: { width: number; depth: number }) {
   useEffect(() => () => map.dispose(), [map]);
   return (
     <>
-      <mesh receiveShadow rotation-x={-Math.PI / 2} position-y={-0.01}>
-        <planeGeometry args={[width * 2.2, depth * 3.5]} />
-        <shadowMaterial
-          transparent
-          opacity={0.14}
-          color="#342011"
-          depthWrite={false}
-        />
-      </mesh>
+      {dynamic && (
+        <mesh receiveShadow rotation-x={-Math.PI / 2} position-y={-0.01}>
+          <planeGeometry args={[width * 2.2, depth * 3.5]} />
+          <shadowMaterial
+            transparent
+            opacity={0.14}
+            color="#342011"
+            depthWrite={false}
+          />
+        </mesh>
+      )}
       <mesh rotation-x={-Math.PI / 2}>
         <planeGeometry args={[width * 1.25, depth * 1.58]} />
         <meshBasicMaterial
@@ -101,7 +111,8 @@ function useBoardAngles(
 ) {
   const canvas = useThree((s) => s.gl.domElement);
   const invalidate = useThree((s) => s.invalidate);
-  const regress = useThree((s) => s.performance.regress);
+  const setDpr = useThree((s) => s.setDpr);
+  const initialDpr = useThree((s) => s.viewport.initialDpr);
   const angles = useRef({ yaw: 0.29, pitch: 0.88, touched: false });
   useEffect(() => {
     if (!hero || !view) return;
@@ -116,7 +127,14 @@ function useBoardAngles(
     if (!enabled) return;
     const target = angles.current;
     let drag:
-      | { id: number; x: number; y: number; yaw: number; pitch: number }
+      | {
+          moving: boolean;
+          id: number;
+          x: number;
+          y: number;
+          yaw: number;
+          pitch: number;
+        }
       | undefined;
     const previous = canvas.style.touchAction;
     canvas.style.touchAction = hero ? "pan-y" : "none";
@@ -125,6 +143,7 @@ function useBoardAngles(
       canvas.setPointerCapture(e.pointerId);
       target.touched = true;
       drag = {
+        moving: false,
         id: e.pointerId,
         x: e.clientX,
         y: e.clientY,
@@ -140,11 +159,15 @@ function useBoardAngles(
         -pole,
         pole,
       );
-      regress();
+      if (!drag.moving) {
+        drag.moving = true;
+        setDpr(Math.min(initialDpr, canvas.clientWidth > 600 ? 0.8 : 1));
+      }
       invalidate();
     }
     function release(e: PointerEvent) {
       if (drag?.id !== e.pointerId) return;
+      if (drag.moving) setDpr(initialDpr);
       drag = undefined;
       invalidate();
     }
@@ -157,7 +180,7 @@ function useBoardAngles(
       canvas.removeEventListener("pointermove", move);
       canvas.removeEventListener("lostpointercapture", release);
     };
-  }, [canvas, enabled, hero, invalidate, regress]);
+  }, [canvas, enabled, hero, invalidate, initialDpr, setDpr]);
   return angles;
 }
 function Product({
@@ -192,7 +215,7 @@ function Product({
   const totalDepth = depth + front + back;
   const { width, height } = useThree((s) => s.viewport);
 
-  useFrame(({ clock, pointer, camera }, dt) => {
+  useFrame(({ clock, pointer, camera, invalidate }, dt) => {
     const g = ref.current;
     const t = still ? 0 : clock.elapsedTime;
     const k = still ? 1 : 1 - Math.exp(-6 * dt);
@@ -232,15 +255,33 @@ function Product({
       camera.lookAt(0, 0, 0);
     } else {
       const target = angles.current;
-      if (!target.touched)
-        target.yaw =
-          (mode === "hero" ? 0.48 : 0.29) + Math.sin(t * 0.22) * 0.16;
+      if (mode === "hero" && !target.touched)
+        target.yaw = 0.48 + Math.sin(t * 0.22) * 0.16;
       const follow = still
         ? 1
         : 1 - Math.exp(-(mode === "hero" ? 11 : 19) * dt);
       g.rotation.y = MathUtils.lerp(g.rotation.y, target.yaw, follow);
       pitch.current = MathUtils.lerp(pitch.current, target.pitch, follow);
+      if (
+        !still &&
+        ((mode === "hero" && !target.touched) ||
+          Math.abs(g.rotation.y - target.yaw) > 0.0005 ||
+          Math.abs(pitch.current - target.pitch) > 0.0005 ||
+          Math.abs(amount - Number(!!exploded)) > 0.0001)
+      )
+        invalidate();
       floor.current.visible = pitch.current > 0;
+      const parts = stack.current.children;
+      // Draw the nearest opaque layer first so depth testing rejects covered pixels.
+      const order = pitch.current > 0 ? -1 : 1;
+      for (let i = 0; i < parts.length; i++) parts[i].renderOrder = i * order;
+      const underside = parts[0].getObjectByName("underside");
+      if (underside) underside.visible = pitch.current < 0.12;
+      // Keep the plate and switch housings visible through the key gaps.
+      parts[1].visible = amount > 0.0001;
+      parts[2].visible = amount > 0.0001 || pitch.current > -0.06;
+      parts[3].visible = amount > 0.0001 || pitch.current > -0.06;
+
       camera.position.set(
         0,
         48 * Math.sin(pitch.current),
@@ -298,7 +339,7 @@ function Product({
         <Keyboard3D volume={volume} stack={stack} config={config} />
         {mode === "login" && <StageKeys still={still} />}
         <group ref={floor}>
-          <CaseShadow width={span} depth={totalDepth} />
+          <CaseShadow width={span} depth={totalDepth} dynamic={!!exploded} />
         </group>
       </group>
     </>
@@ -326,8 +367,10 @@ export default function Scene(props: SceneProps) {
   const coarse = useMedia("(pointer: coarse)");
   const [slow, setSlow] = useState(() => navigator.hardwareConcurrency <= 4);
   const hero = props.mode === "hero";
-  const dpr =
-    slow || (hero && (!wide || coarse))
+  const interactive = hero || props.mode === "studio";
+  const dpr = interactive
+    ? Math.min(window.devicePixelRatio, wide && !coarse ? 1.25 : 1)
+    : slow
       ? 1
       : MathUtils.clamp(
           window.devicePixelRatio,
@@ -371,7 +414,7 @@ export default function Scene(props: SceneProps) {
       )}
       {mounted && (
         <Canvas
-          shadows={studio}
+          shadows={studio && !!props.exploded}
           orthographic
           camera={{
             position: studio || hero ? [0, 37, 30] : [0, 22, 18],
@@ -381,7 +424,9 @@ export default function Scene(props: SceneProps) {
           }}
           dpr={props.mode === "login" ? Math.min(dpr, 1.5) : dpr}
           performance={{ min: 1 / dpr }}
-          frameloop={!visible ? "never" : still ? "demand" : "always"}
+          frameloop={
+            !visible ? "never" : still || interactive ? "demand" : "always"
+          }
           onCreated={({ gl }) => {
             gl.setClearColor(0, 0);
             gl.toneMapping = ACESFilmicToneMapping;
@@ -395,7 +440,7 @@ export default function Scene(props: SceneProps) {
             position={[-12, 24, 9]}
             color="#fff4e7"
             intensity={2.05}
-            shadow-mapSize={wide && !coarse ? [2048, 2048] : [1024, 1024]}
+            shadow-mapSize={[1024, 1024]}
             shadow-camera-left={-16}
             shadow-camera-right={16}
             shadow-camera-top={16}
@@ -425,11 +470,11 @@ export default function Scene(props: SceneProps) {
             />
           )}
           <Product {...props} still={still} />
-          {visible && !still && !slow && (
+          {!interactive && visible && !still && !slow && (
             <PerformanceMonitor onDecline={() => setSlow(true)} />
           )}
-          {slow ? <CappedDpr /> : <AdaptiveDpr />}
-          {!hero && wide && !coarse && !slow && (
+          {!interactive && (slow ? <CappedDpr /> : <AdaptiveDpr />)}
+          {!interactive && wide && !coarse && !slow && (
             <EffectComposer multisampling={2}>
               <Bloom intensity={0.08} luminanceThreshold={1.02} />
               <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
