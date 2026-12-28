@@ -97,10 +97,8 @@ type SceneProps = {
   exploded?: boolean;
   view?: number;
 };
-const yawLimit = MathUtils.degToRad(80);
-const low = MathUtils.degToRad(18);
-const high = MathUtils.degToRad(76);
-function useBoardAngles(enabled: boolean, still: boolean) {
+const pole = Math.PI / 2 - 0.001;
+function useBoardAngles(enabled: boolean) {
   const canvas = useThree((s) => s.gl.domElement);
   const invalidate = useThree((s) => s.invalidate);
   const regress = useThree((s) => s.performance.regress);
@@ -113,10 +111,6 @@ function useBoardAngles(enabled: boolean, still: boolean) {
       | undefined;
     const previous = canvas.style.touchAction;
     canvas.style.touchAction = "none";
-    function resist(value: number, min: number, max: number) {
-      const edge = MathUtils.clamp(value, min, max);
-      return still ? edge : edge + 0.045 * Math.tanh((value - edge) / 0.16);
-    }
     function down(e: PointerEvent) {
       if (!e.isPrimary || e.button !== 0) return;
       canvas.setPointerCapture(e.pointerId);
@@ -131,15 +125,11 @@ function useBoardAngles(enabled: boolean, still: boolean) {
     }
     function move(e: PointerEvent) {
       if (!drag || drag.id !== e.pointerId) return;
-      target.yaw = resist(
-        drag.yaw + ((e.clientX - drag.x) * 3.8) / canvas.clientWidth,
-        -yawLimit,
-        yawLimit,
-      );
-      target.pitch = resist(
-        drag.pitch + ((e.clientY - drag.y) * 1.65) / canvas.clientHeight,
-        low,
-        high,
+      target.yaw = drag.yaw + ((e.clientX - drag.x) * 4.6) / canvas.clientWidth;
+      target.pitch = MathUtils.clamp(
+        drag.pitch + ((e.clientY - drag.y) * 3.5) / canvas.clientHeight,
+        -pole,
+        pole,
       );
       regress();
       invalidate();
@@ -147,8 +137,6 @@ function useBoardAngles(enabled: boolean, still: boolean) {
     function release(e: PointerEvent) {
       if (drag?.id !== e.pointerId) return;
       drag = undefined;
-      target.yaw = MathUtils.clamp(target.yaw, -yawLimit, yawLimit);
-      target.pitch = MathUtils.clamp(target.pitch, low, high);
       invalidate();
     }
     canvas.addEventListener("pointerdown", down);
@@ -160,7 +148,7 @@ function useBoardAngles(enabled: boolean, still: boolean) {
       canvas.removeEventListener("pointermove", move);
       canvas.removeEventListener("lostpointercapture", release);
     };
-  }, [canvas, enabled, invalidate, regress, still]);
+  }, [canvas, enabled, invalidate, regress]);
   return angles;
 }
 function Product({
@@ -175,7 +163,7 @@ function Product({
   const ref = useRef<Group>(null!);
   const stack = useRef<Group>(null!);
   const floor = useRef<Group>(null!);
-  const angles = useBoardAngles(mode === "studio", still);
+  const angles = useBoardAngles(mode === "studio");
   const pitch = useRef(0.88);
   const open = useRef(0);
   const { width: span, depth } = layouts[config?.layout ?? "75%"];
@@ -252,16 +240,8 @@ function Product({
       if (!target.touched) target.yaw = 0.29 + Math.sin(t * 0.22) * 0.16;
       const follow = still ? 1 : 1 - Math.exp(-19 * dt);
       g.rotation.y = MathUtils.lerp(g.rotation.y, target.yaw, follow);
-      // Hạ góc nhìn dần khi xoay sang hông để giữ rõ cạnh vỏ.
-      const side = MathUtils.smoothstep(
-        Math.abs(g.rotation.y),
-        MathUtils.degToRad(45),
-        yawLimit,
-      );
-      const elevationLimit = MathUtils.lerp(high, MathUtils.degToRad(32), side);
-      const elevationTarget =
-        low + ((target.pitch - low) * (elevationLimit - low)) / (high - low);
-      pitch.current = MathUtils.lerp(pitch.current, elevationTarget, follow);
+      pitch.current = MathUtils.lerp(pitch.current, target.pitch, follow);
+      floor.current.visible = pitch.current > 0;
       camera.position.set(
         0,
         48 * Math.sin(pitch.current),
@@ -293,7 +273,7 @@ function Product({
     const projectedDepth =
       span * Math.abs(Math.sin(yaw)) + totalDepth * Math.abs(Math.cos(yaw));
     const projectedHeight =
-      projectedDepth * Math.sin(elevation) +
+      projectedDepth * Math.abs(Math.sin(elevation)) +
       (rise + 2.55) * Math.cos(elevation);
     g.scale.setScalar(
       Math.min(
@@ -442,6 +422,13 @@ export default function Scene(props: SceneProps) {
             intensity={0.54}
             color="#e4eeff"
           />
+          {studio && (
+            <directionalLight
+              position={[3, -10, -5]}
+              intensity={1.8}
+              color="#fff5eb"
+            />
+          )}
           <StudioLight />
           {props.mode === "login" && (
             <directionalLight

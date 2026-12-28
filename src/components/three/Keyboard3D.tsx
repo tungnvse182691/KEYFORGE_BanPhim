@@ -428,6 +428,116 @@ function grain() {
     }
   });
 }
+function Underside({ layout }: { layout: StudioConfig["layout"] }) {
+  const { width, depth } = layouts[layout];
+  const label = useMemo(
+    () =>
+      texture(1024, 368, (c) => {
+        c.fillStyle = "#222324";
+        c.beginPath();
+        c.roundRect(0, 0, 1024, 368, 26);
+        c.fill();
+        c.fillStyle = "#ff7028";
+        c.fillRect(46, 44, 14, 70);
+        c.fillStyle = "#faf7ec";
+        c.font = "900 78px Arial";
+        c.fillText("KEYFORGE", 82, 108);
+        c.font = "bold 52px Arial";
+        c.textAlign = "right";
+        c.fillText(layout, 972, 106);
+        c.fillStyle = "#878787";
+        c.fillRect(46, 144, 926, 3);
+        c.textAlign = "left";
+        c.fillStyle = "#faf7ec";
+        c.font = "46px Arial";
+        c.fillText("Nguồn  5 V ⎓ 500 mA", 46, 218);
+        c.font = "38px monospace";
+        c.fillText("Sê-ri  KF-" + layout.replace("%", "") + "-260018", 46, 310);
+        for (let x = 636; x < 968;) {
+          const w = 3 + ((x * 7) % 11);
+          c.fillRect(x, 185, w, 130);
+          x += w + 4 + (x % 6);
+        }
+      }),
+    [layout],
+  );
+  useLayoutEffect(() => () => label.dispose(), [label]);
+  return (
+    <group position-y={-0.945} rotation-x={Math.PI / 2}>
+      <mesh>
+        <planeGeometry args={[5.7, 2.05]} />
+        <meshStandardMaterial transparent map={label} roughness={0.65} />
+      </mesh>
+      {[-1, 1].flatMap((x) =>
+        [-1, 1].map((z) => (
+          <group
+            key={x + "," + z}
+            position={[x * (width / 2 - 0.56), z * (depth / 2 - 1.35), 0]}
+          >
+            <mesh>
+              <circleGeometry args={[0.18, 24]} />
+              <meshStandardMaterial color="#201f1e" />
+            </mesh>
+            <mesh position-z={0.012}>
+              <circleGeometry args={[0.136, 24]} />
+              <meshStandardMaterial
+                color="#a09e99"
+                metalness={0.72}
+                roughness={0.34}
+              />
+            </mesh>
+            {[0, Math.PI / 2].map((a) => (
+              <mesh key={a} rotation-z={a + 0.38} position-z={0.02}>
+                <planeGeometry args={[0.19, 0.042]} />
+                <meshStandardMaterial color="#181817" />
+              </mesh>
+            ))}
+          </group>
+        )),
+      )}
+      <group position={[-width * 0.31, 0, 0]}>
+        <RoundedBox args={[0.68, 1.42, 0.06]} radius={0.028}>
+          <meshStandardMaterial color="#242424" />
+        </RoundedBox>
+        <RoundedBox args={[0.5, 0.67, 0.15]} position-y={0.27} radius={0.065}>
+          <meshStandardMaterial color="#585858" />
+        </RoundedBox>
+        {[-0.15, 0, 0.15].map((y) => (
+          <mesh key={y} position={[0, 0.27 + y, 0.08]}>
+            <boxGeometry args={[0.38, 0.055, 0.03]} />
+            <meshStandardMaterial color="#222" />
+          </mesh>
+        ))}
+        <mesh position-y={-0.43} position-z={0.04}>
+          <circleGeometry args={[0.087, 20]} />
+          <meshStandardMaterial color={orange} />
+        </mesh>
+      </group>
+    </group>
+  );
+}
+
+function socketRim() {
+  const face = new T.Shape();
+  face.moveTo(-0.77, -0.32);
+  face.lineTo(0.77, -0.32);
+  face.lineTo(0.77, 0.32);
+  face.lineTo(-0.77, 0.32);
+  face.closePath();
+  const hole = new T.Path();
+  hole.absarc(0.32, 0, 0.195, -Math.PI / 2, Math.PI / 2, false);
+  hole.absarc(-0.32, 0, 0.195, Math.PI / 2, Math.PI * 1.5, false);
+  hole.closePath();
+  face.holes.push(hole);
+  return face;
+}
+const socket = socketRim();
+const rimOptions = {
+  depth: 0.115,
+  bevelSize: 0.018,
+  bevelThickness: 0.018,
+  bevelSegments: 3,
+};
 export default function Keyboard3D({
   volume,
   config,
@@ -511,6 +621,7 @@ export default function Keyboard3D({
   return (
     <group ref={stack}>
       <group name="case">
+        <Underside layout={layout} />
         {[-1, 1].flatMap((x) =>
           [-1, 1].map((z) => (
             <RoundedBox
@@ -530,17 +641,21 @@ export default function Keyboard3D({
             -depth / 2 - (rail ? railDepth + 0.03 : 0),
           ]}
         >
-          <RoundedBox args={[0.94, 0.39, 0.05]} radius={0.024}>
+          <mesh position-z={-0.15}>
+            <extrudeGeometry args={[socket, rimOptions]} />
+            <meshStandardMaterial {...shell} />
+          </mesh>
+          <RoundedBox args={[1.08, 0.44, 0.16]} radius={0.078}>
             <meshStandardMaterial
               color="#999691"
               metalness={0.78}
               roughness={0.24}
             />
           </RoundedBox>
-          <RoundedBox args={[0.81, 0.27, 0.055]} radius={0.026}>
+          <RoundedBox args={[0.87, 0.265, 0.18]} radius={0.085}>
             <meshStandardMaterial color="#101011" />
           </RoundedBox>
-          <mesh position-z={-0.031}>
+          <mesh position-z={-0.105}>
             <boxGeometry args={[0.55, 0.048, 0.018]} />
             <meshStandardMaterial color="#74716d" />
           </mesh>
