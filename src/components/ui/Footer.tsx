@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { topics } from "../../lib/support";
 import { Link } from "react-router-dom";
 import "./footer.css";
 
@@ -47,6 +49,7 @@ const social = {
   ),
 };
 export function Footer() {
+  const [channel, setChannel] = useState("");
   return (
     <footer className="shop-footer">
       <div>
@@ -54,7 +57,11 @@ export function Footer() {
         <p>Bàn phím cơ tùy chỉnh cho từng góc làm việc và từng cách gõ.</p>
         <div className="socials">
           {Object.entries(social).map(([name, icon]) => (
-            <a href="#" key={name} aria-label={name}>
+            <button
+              key={name}
+              aria-label={name}
+              onClick={() => setChannel(name)}
+            >
               <svg
                 width="20"
                 height="20"
@@ -64,9 +71,14 @@ export function Footer() {
               >
                 {icon}
               </svg>
-            </a>
+            </button>
           ))}
         </div>
+        <p role="status">
+          {channel &&
+            channel +
+              " chỉ là trang mẫu dựng thử. Vui lòng gọi số liên hệ bên dưới để được hỗ trợ."}
+        </p>
       </div>
       <div>
         <h2>Mua sắm</h2>
@@ -77,16 +89,10 @@ export function Footer() {
       </div>
       <div>
         <h2>Hỗ trợ</h2>
-        {[
-          "Hướng dẫn chọn switch",
-          "Chính sách bảo hành",
-          "Đổi trả",
-          "Vận chuyển",
-          "Câu hỏi thường gặp",
-        ].map((label) => (
-          <a href="#" key={label}>
+        {topics.map(([id, label]) => (
+          <Link key={id} to={"/ho-tro#" + id}>
             {label}
-          </a>
+          </Link>
         ))}
       </div>
       <div>

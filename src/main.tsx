@@ -1,3 +1,4 @@
+import { Support } from "./pages/Support";
 import { Brand, Footer } from "./components/ui/Footer";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, lazy, Suspense, useRef } from "react";
@@ -31,6 +32,7 @@ const pages: Record<string, string> = {
   "/cart": "Giỏ hàng",
   "/login": "Đăng nhập",
   "/admin": "Quản trị",
+  "/ho-tro": "Hỗ trợ",
 };
 function App() {
   const { data: user } = useSession();
@@ -41,7 +43,7 @@ function App() {
       : "Tài khoản"
     : "Đăng nhập";
   const [open, toggle] = useState(false);
-  const { pathname } = useLocation();
+  const { pathname, hash, key } = useLocation();
   const trigger = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -62,6 +64,12 @@ function App() {
       document.removeEventListener("keydown", escape);
     };
   }, [open]);
+  useEffect(() => {
+    if (pathname !== "/ho-tro") return;
+    const target = hash && document.getElementById(hash.slice(1));
+    if (target) target.scrollIntoView();
+    else window.scrollTo(0, 0);
+  }, [pathname, hash, key]);
   const count = useCart((s) =>
     s.items.reduce((n, item) => n + item.quantity, 0),
   );
@@ -77,7 +85,7 @@ function App() {
             ? "Chi tiết đơn hàng"
             : "Không tìm thấy trang");
     document.title = title + " — KEYFORGE";
-    window.scrollTo(0, 0);
+    if (pathname !== "/ho-tro") window.scrollTo(0, 0);
     toggle(false);
     useCart.getState().close();
   }, [pathname]);
@@ -149,6 +157,7 @@ function App() {
           }
         >
           <Routes>
+            <Route path="/ho-tro" element={<Support />} />
             <Route path="/login" element={<Login />} />
             <Route path="/admin" element={<Admin />} />
             <Route path="/shop" element={<Shop />} />

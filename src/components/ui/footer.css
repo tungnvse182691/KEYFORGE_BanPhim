@@ -46,7 +46,10 @@
   gap: 8px;
   margin-top: 8px;
 }
-.socials a {
+.socials button:hover {
+  color: #ad390d;
+}
+.socials button {
   border: 1px solid #14121033;
   border-radius: 50%;
   padding: 9px;
