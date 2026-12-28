@@ -7,9 +7,7 @@ import Keyboard3D from "../src/components/three/Keyboard3D";
 
 import { products } from "../src/mocks/data";
 import { configure, fromPreset } from "../src/lib/studio";
-const product = products.find(
-  (p) => p.id === (new URLSearchParams(location.search).get("model") || "nhom"),
-);
+const product = products.find((p) => p.id === "nhom");
 const config = configure(fromPreset(product));
 function Shoot() {
   const stack = useRef();
@@ -89,7 +87,11 @@ diffuseColor.rgb*=.93+.14*fract((seed.x+seed.y)*seed.z);`,
         y += gaps[j] || 0;
       });
       const angle = orbit ? ((24 - i) * Math.PI) / 60 : 0,
-        elevation = orbit ? 0.82 - 0.15 * Math.abs((24 - i) / 24) : 0.82;
+        elevation = orbit
+          ? 0.82 -
+            0.15 * Math.abs((24 - i) / 24) +
+            0.74 * (1 - T.MathUtils.smoothstep(Math.abs(i - 24), 0, 9))
+          : 0.82;
       const half = orbit
         ? 9.85
         : 9.85 + 2.1 * T.MathUtils.smoothstep(p, 0.08, 1);

@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import "./orbit.css";
 import { Link } from "react-router-dom";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
 import Anatomy from "./Anatomy";
 export default function Home() {
   return (
@@ -39,40 +39,46 @@ function subscribe(update: () => void) {
   motion.addEventListener("change", update);
   return () => motion.removeEventListener("change", update);
 }
-const models = [
-  { name: "Nhôm kem cam", folder: "", color: "#ed5c1d" },
-  { name: "Biển xanh", folder: "bien/", color: "#457999" },
-  { name: "Gạch đỏ", folder: "gach/", color: "#ac5141" },
-];
-const center = 24;
-function orbitUrl(model: number, n: number) {
-  return (
-    "/orbit/" + models[model].folder + String(n).padStart(3, "0") + ".webp"
-  );
+const views = ["Góc nghiêng", "Nhìn từ trên", "Góc đối diện"];
+const targets = [15, 24, 33];
+function orbitUrl(n: number) {
+  return "/orbit/" + String(n).padStart(3, "0") + ".webp";
 }
 function Orbit() {
   const reduced = useSyncExternalStore(subscribe, () => motion.matches);
   const ref = useRef<HTMLElement>(null);
-  const [model, setModel] = useState(0);
-  const desired = useRef(0);
-  const touched = useRef(false);
-  const resetView = useRef(() => {});
-  async function select(index: number) {
-    touched.current = true;
-    desired.current = index;
-    if (index === model) {
-      resetView.current();
-      return;
-    }
-    const poster = ref.current!.querySelectorAll("img")[index];
-    try {
-      await poster.decode();
-    } catch {
-      return;
-    }
-    if (desired.current === index) setModel(index);
+  const [view, setView] = useState(0);
+  const current = useRef(0);
+  const go = useRef((_index: number) => {});
+  function select(step: number) {
+    current.current = (current.current + step + views.length) % views.length;
+    setView(current.current);
+    go.current(current.current);
+  }
+  const touchButton = useRef(false);
+  function controls(step: number) {
+    return {
+      onPointerDown(event: React.PointerEvent<HTMLButtonElement>) {
+        touchButton.current = event.pointerType === "touch";
+      },
+      onPointerUp(event: React.PointerEvent<HTMLButtonElement>) {
+        if (
+          event.pointerType === "touch" &&
+          event.isPrimary &&
+          event.currentTarget.contains(
+            document.elementFromPoint(event.clientX, event.clientY),
+          )
+        )
+          select(step);
+      },
+      onClick(event: React.MouseEvent<HTMLButtonElement>) {
+        if (!touchButton.current || event.detail === 0) select(step);
+      },
+    };
   }
   useLayoutEffect(() => {
+    const center = targets[current.current];
+
     const el = ref.current!.querySelector<HTMLElement>(".orbit-stage")!;
     const canvas = el.querySelector("canvas")!;
     const ctx = canvas.getContext("2d", {
@@ -91,7 +97,7 @@ function Orbit() {
       (a, b) => Math.abs(a - center) - Math.abs(b - center),
     );
     let pos = center,
-      shown = center,
+      shown = targets[0],
       velocity = 0,
       lastX = 0,
       lastTime = 0,
@@ -100,18 +106,10 @@ function Orbit() {
       closed = false;
     const controller = new AbortController();
     let prev = performance.now();
-    let timer: number | undefined;
-    function idle() {
-      if (touched.current || closed) return;
-      pos = center + 1.1 * Math.sin((performance.now() - start) / 1700);
-      schedule();
-      timer = window.setTimeout(idle, 150);
-    }
-    const start = prev + 3000;
-    if (!reduced && !touched.current) timer = window.setTimeout(idle, 3000);
-    resetView.current = () => {
-      pos = center;
+    let transition: { from: number; to: number; start: number } | undefined;
+    go.current = (index) => {
       velocity = 0;
+      transition = { from: pos, to: targets[index], start: performance.now() };
       schedule();
     };
     function schedule() {
@@ -121,7 +119,7 @@ function Orbit() {
       while (!closed && queue.length) {
         const i = queue.shift()!;
         try {
-          const response = await fetch(orbitUrl(model, i), {
+          const response = await fetch(orbitUrl(i), {
             signal: controller.signal,
           });
           if (!response.ok || closed) continue;
@@ -145,7 +143,19 @@ function Orbit() {
       raf = 0;
       const dt = Math.max(0, Math.min(50, now - prev));
       prev = now;
-      if (pointer === -1) {
+      if (transition) {
+        const progress = reduced
+          ? 1
+          : Math.min(1, Math.max(0, (now - transition.start) / 480));
+        pos =
+          transition.from +
+          (transition.to - transition.from) *
+            progress *
+            progress *
+            (3 - 2 * progress);
+        if (progress === 1) transition = undefined;
+        else schedule();
+      } else if (pointer === -1) {
         pos = Math.max(0, Math.min(48, pos + velocity * dt));
         velocity *= Math.exp(-dt / 110);
       }
@@ -162,7 +172,7 @@ function Orbit() {
     }
     function down(e: PointerEvent) {
       if (!e.isPrimary || e.button !== 0) return;
-      touched.current = true;
+      transition = undefined;
       pointer = e.pointerId;
       el.setPointerCapture(pointer);
       velocity = 0;
@@ -195,7 +205,7 @@ function Orbit() {
     el.addEventListener("pointercancel", up);
     return () => {
       closed = true;
-      clearTimeout(timer);
+
       controller.abort();
       cancelAnimationFrame(raf);
       el.removeEventListener("pointerdown", down);
@@ -204,47 +214,33 @@ function Orbit() {
       el.removeEventListener("pointercancel", up);
       frames.forEach((frame) => frame.close());
     };
-  }, [reduced, model]);
+  }, [reduced]);
   return (
     <figure ref={ref} className="orbit">
       <div className="orbit-stage">
-        {models.map((item, i) => (
-          <img
-            key={item.name}
-            draggable={false}
-            hidden={i !== model}
-            src={orbitUrl(i, center)}
-            fetchPriority={i === model ? "high" : "low"}
-            alt={"Bàn phím KEYFORGE 75 " + item.name}
-          />
-        ))}
+        <img
+          draggable={false}
+          src={orbitUrl(targets[0])}
+          fetchPriority="high"
+          alt="Bàn phím KEYFORGE 75 Nhôm"
+        />
         <canvas aria-hidden="true" />
       </div>
-      <figcaption>
-        {!reduced && <span>↔　Kéo để xoay</span>}
-        <div className="orbit-options">
-          {models.map((item, i) => (
-            <button
-              type="button"
-              key={item.name}
-              aria-pressed={model === i}
-              onPointerUp={(event) => {
-                if (
-                  event.pointerType === "touch" &&
-                  event.isPrimary &&
-                  event.currentTarget.contains(
-                    document.elementFromPoint(event.clientX, event.clientY),
-                  )
-                )
-                  void select(i);
-              }}
-              onClick={() => void select(i)}
-            >
-              <i style={{ background: item.color }} />
-              {item.name}
-            </button>
-          ))}
+      <figcaption className="flex items-center justify-center gap-5">
+        <button aria-label="Góc trước" {...controls(-1)}>
+          <ChevronLeft />
+        </button>
+        <div aria-live="polite">
+          {views[view]}
+          <div className="dots" aria-hidden="true">
+            {views.map((label, i) => (
+              <i key={label} className={view === i ? "chosen" : ""} />
+            ))}
+          </div>
         </div>
+        <button aria-label="Góc tiếp theo" {...controls(1)}>
+          <ChevronRight />
+        </button>
       </figcaption>
     </figure>
   );
