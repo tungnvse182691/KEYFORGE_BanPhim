@@ -80,6 +80,7 @@ type SceneProps = {
   mode?: "hero" | "scroll" | "studio" | "login";
   config?: StudioConfig;
   progress?: { current: number };
+  volume?: number;
   exploded?: boolean;
   view?: number;
 };
@@ -89,6 +90,7 @@ function Product({
   mode = "hero",
   config,
   progress,
+  volume,
   exploded,
 }: SceneProps & { still: boolean }) {
   const ref = useRef<Group>(null!);
@@ -207,7 +209,7 @@ function Product({
         ref={ref}
         rotation={[0, mode === "hero" ? 0.48 : mode === "login" ? 0.36 : 0, 0]}
       >
-        <Keyboard3D stack={stack} config={config} />
+        <Keyboard3D volume={volume} stack={stack} config={config} />
         {mode === "login" && <StageKeys still={still} />}
         {mode !== "hero" && (
           <group ref={floor}>

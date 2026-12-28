@@ -29,7 +29,14 @@ export const palettes = {
   "Kem và rêu": ["#f3eddb", "#869779", "#3f6249"],
   "Kem và nâu": ["#f7e8c8", "#a87c64", "#86422a"],
 } as const;
+export const controls = {
+  dial: "Núm xoay",
+  touch: "Dải cảm ứng",
+  none: "Không có",
+};
+export const controlPrice = { dial: 0, touch: 300000, none: -100000 };
 export type StudioConfig = {
+  control: keyof typeof controls;
   layout: Preset["layout"];
   switch: keyof typeof switches;
   caseColor: keyof typeof cases;
@@ -39,6 +46,7 @@ export type StudioConfig = {
 };
 export type Choices = Omit<StudioConfig, "color" | "keys">;
 export const initial: Choices = {
+  control: "dial",
   layout: "65%",
   switch: "Linear",
   caseColor: "Kem",
@@ -49,6 +57,7 @@ export function configure(c: Choices): StudioConfig {
 }
 export function fromPreset(p: Preset): Choices {
   return {
+    control: "dial",
     layout: p.layout,
     caseColor: Object.hasOwn(cases, p.caseColor)
       ? (p.caseColor as Choices["caseColor"])
@@ -64,7 +73,8 @@ export function fromPreset(p: Preset): Choices {
   };
 }
 export function studioDescription(
-  p: Pick<Preset, "layout" | "caseColor" | "keycapColor" | "switch">,
+  p: Pick<Preset, "layout" | "caseColor" | "keycapColor" | "switch"> &
+    Pick<Product, "control">,
 ) {
   return (
     "Layout " +
@@ -76,7 +86,9 @@ export function studioDescription(
     " · Switch " +
     (Object.hasOwn(switchLabel, p.switch)
       ? switchLabel[p.switch as Choices["switch"]]
-      : p.switch)
+      : p.switch) +
+    " · Điều khiển: " +
+    controls[p.control ?? "dial"]
   );
 }
 export function studioProduct(c: StudioConfig): Product {
@@ -87,15 +99,18 @@ export function studioProduct(c: StudioConfig): Product {
     color.slice(1),
     c.keys[2].slice(1),
     sw,
+    ...(c.control === "dial" ? [] : [c.control]),
   ].join("-");
   return {
     id,
+    control: c.control,
     layout,
     caseColor,
     keycapColor,
     color,
     switch: sw,
-    price: bases[layout] + (sw === "Linear" ? 0 : 200000),
+    price:
+      bases[layout] + controlPrice[c.control] + (sw === "Linear" ? 0 : 200000),
     name: "KEYFORGE Studio",
     description: studioDescription(c),
     features: ["Vỏ nhôm", "Keycap PBT", switches[sw]],
@@ -108,7 +123,8 @@ export function names<T extends object>(obj: T) {
   return Object.keys(obj) as (keyof T & string)[];
 }
 export function choicesFromId(id: string): Choices | undefined {
-  const [prefix, size, shell, accent, sw, extra] = id.split("-");
+  const [prefix, size, shell, accent, sw, control = "dial", extra] =
+    id.split("-");
   const layout = names(bases).find((l) => l.replace("%", "") === size);
   const caseColor = names(cases).find((name) => cases[name] === "#" + shell);
   const keycapColor = names(palettes).find(
@@ -118,12 +134,13 @@ export function choicesFromId(id: string): Choices | undefined {
   if (
     prefix === "studio" &&
     extra === undefined &&
+    (control === "dial" || control === "touch" || control === "none") &&
     layout &&
     caseColor &&
     keycapColor &&
     kind
   )
-    return { layout, caseColor, keycapColor, switch: kind };
+    return { control, layout, caseColor, keycapColor, switch: kind };
 }
 export function studioFromId(id: string): Product | undefined {
   const c = choicesFromId(id);

@@ -12,6 +12,7 @@ export const presetSchema = z.object({
   price,
 });
 export const productSchema = presetSchema.extend({
+  control: z.enum(["dial", "touch", "none"]).optional(),
   description: z.string(),
   features: z.array(z.string()).length(3),
   stock: z.int().nonnegative(),

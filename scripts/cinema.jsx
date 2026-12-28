@@ -77,8 +77,8 @@ diffuseColor.rgb*=.93+.14*fract((seed.x+seed.y)*seed.z);`,
             );
         };
       });
-    window.shoot = (i) => {
-      const p = i / 96;
+    window.shoot = (i, orbit) => {
+      const p = orbit ? 0 : i / 96;
       const gaps = [0.53, 0.35, 0.17, 0].map(
         (start) => 2.96 * T.MathUtils.smoothstep(p, start, start + 0.47),
       );
@@ -88,9 +88,11 @@ diffuseColor.rgb*=.93+.14*fract((seed.x+seed.y)*seed.z);`,
         layer.position.y = y;
         y += gaps[j] || 0;
       });
-      const angle = 0.46 - 0.58 * p,
-        elevation = 0.84 - 0.59 * p;
-      const half = 10.45 + 1.3 * p * p;
+      const angle = orbit ? ((24 - i) * Math.PI) / 60 : 0.46 - 0.58 * p,
+        elevation = orbit
+          ? 0.82 - 0.15 * Math.abs((24 - i) / 24)
+          : 0.84 - 0.59 * p;
+      const half = orbit ? 10.55 : 10.45 + 1.3 * p * p;
       Object.assign(camera, {
         left: -half,
         right: half,

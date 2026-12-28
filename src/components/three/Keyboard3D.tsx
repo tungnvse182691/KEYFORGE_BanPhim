@@ -356,13 +356,49 @@ const bezelOptions = {
   bevelSegments: 2,
 };
 
+function TouchStrip({ width, volume }: { width: number; volume: number }) {
+  const length = width * 0.72;
+  return (
+    <group>
+      <RoundedBox args={[length + 0.42, 0.19, 0.72]} radius={0.09}>
+        <meshStandardMaterial
+          color="#141416"
+          metalness={0.35}
+          roughness={0.12}
+        />
+      </RoundedBox>
+      <mesh position-y={0.101}>
+        <boxGeometry args={[length, 0.012, 0.055]} />
+        <meshBasicMaterial color="#707071" />
+      </mesh>
+      <mesh position={[((volume / 100 - 1) * length) / 2, 0.113, 0]}>
+        <boxGeometry
+          args={[Math.max(0.001, (length * volume) / 100), 0.018, 0.075]}
+        />
+        <meshBasicMaterial color="#ff5b13" toneMapped={false} />
+      </mesh>
+      <mesh position={[(volume / 100 - 0.5) * length, 0.13, 0]}>
+        <sphereGeometry args={[0.18, 24, 16]} />
+        <meshBasicMaterial color="#ff5910" toneMapped={false} />
+      </mesh>
+    </group>
+  );
+}
 export default function Keyboard3D({
+  volume,
   config,
   stack,
 }: {
+  volume?: number;
   config?: StudioConfig;
   stack: React.RefObject<T.Group>;
 }) {
+  const control =
+    volume === undefined
+      ? config?.layout === "75%" || !config
+        ? "dial"
+        : "none"
+      : config?.control;
   const layout = config?.layout ?? "75%";
   const { keys, widths, width, depth } = layouts[layout];
   const palette = config?.keys ?? defaultKeys;
@@ -391,6 +427,30 @@ export default function Keyboard3D({
   return (
     <group ref={stack}>
       <group name="case">
+        {(control === "touch" || (control === "dial" && layout !== "75%")) && (
+          <group position={[0, 0, -depth / 2 - 0.49]}>
+            <RoundedBox
+              args={[width, 1.15, 1.18]}
+              position-y={-0.365}
+              radius={0.13}
+            >
+              <meshStandardMaterial
+                color={body}
+                metalness={0.43}
+                roughness={0.39}
+              />
+            </RoundedBox>
+            {control === "touch" ? (
+              <group position-y={0.28}>
+                <TouchStrip width={width} volume={volume ?? 50} />
+              </group>
+            ) : (
+              <group position={[width / 2 - 8.34, 0, 2.6]}>
+                <Dial />
+              </group>
+            )}
+          </group>
+        )}
         <RoundedBox
           args={[width, 0.58, depth]}
           radius={0.18}
@@ -480,7 +540,7 @@ export default function Keyboard3D({
             />
           </Batch>
         ))}
-        {layout === "75%" && <Dial />}
+        {layout === "75%" && control === "dial" && <Dial />}
       </group>
     </group>
   );

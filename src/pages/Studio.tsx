@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
   Bookmark,
@@ -14,6 +14,8 @@ import {
   bases,
   cases,
   choicesFromId,
+  controls,
+  controlPrice,
   configure,
   fromPreset,
   initial,
@@ -59,6 +61,19 @@ export function Studio() {
     [preset, configId],
   );
   const product = studioProduct(config);
+  const [volume, setVolume] = useState(60);
+  const [muted, setMuted] = useState(false);
+  const tap = useRef({ time: 0, x: 0, start: 0, volume: 60, muted: false });
+  function slide(el: HTMLDivElement, x: number) {
+    const r = el.getBoundingClientRect();
+    setVolume(
+      Math.max(
+        0,
+        Math.min(100, Math.round(((x - r.left - 8) * 100) / (r.width - 16))),
+      ),
+    );
+    setMuted(false);
+  }
   const [exploded, setExploded] = useState(false);
   const [saved, setSaved] = useState(readSaved);
   const [storageError, setStorageError] = useState(false);
@@ -107,7 +122,12 @@ export function Studio() {
               <Suspense
                 fallback={<div className="st-wait">Đang dựng bàn phím…</div>}
               >
-                <Scene mode="studio" config={config} exploded={exploded} />
+                <Scene
+                  volume={muted ? 0 : volume}
+                  mode="studio"
+                  config={config}
+                  exploded={exploded}
+                />
               </Suspense>
             )}
           </Fallback>
@@ -116,6 +136,70 @@ export function Studio() {
           <p className="st-drag">
             <Rotate3D size={17} /> Kéo để xoay bàn phím
           </p>
+        )}
+        {config.control === "touch" && (
+          <div className="st-touch">
+            <label htmlFor="volume">
+              Thử dải cảm ứng, trượt để chỉnh âm lượng.
+            </label>
+            <output htmlFor="volume">{muted ? 0 : volume}%</output>
+            <div className="st-slider">
+              <input
+                type="range"
+                id="volume"
+                min="0"
+                max="100"
+                value={muted ? 0 : volume}
+                onChange={(e) => {
+                  setMuted(false);
+                  setVolume(e.target.valueAsNumber);
+                }}
+              />{" "}
+              <div
+                aria-hidden="true"
+                onPointerMove={(e) => {
+                  if (
+                    e.currentTarget.hasPointerCapture(e.pointerId) &&
+                    tap.current.start !== Infinity
+                  )
+                    slide(e.currentTarget, e.clientX);
+                }}
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  const t = tap.current;
+                  t.start = e.clientX;
+                  if (
+                    t.time > 0 &&
+                    e.timeStamp - t.time < 360 &&
+                    Math.abs(t.x - e.clientX) < 24
+                  ) {
+                    e.preventDefault();
+                    setVolume(t.volume);
+                    setMuted(!t.muted);
+                    t.time = 0;
+                    t.start = Infinity;
+                  } else {
+                    t.volume = volume;
+                    t.muted = muted;
+                    slide(e.currentTarget, e.clientX);
+                    t.time = 0;
+                  }
+                }}
+                onPointerUp={(e) => {
+                  const t = tap.current;
+                  if (Math.abs(e.clientX - t.start) < 7) {
+                    t.time = e.timeStamp;
+                    t.x = e.clientX;
+                  }
+                }}
+              />
+            </div>
+            <button onClick={() => setMuted(!muted)}>
+              {muted ? "Mở tiếng" : "Tắt tiếng"}
+            </button>
+            <small>Chạm hai lần để tắt hoặc mở tiếng.</small>
+          </div>
         )}
         <div className="st-presets">
           <h2>Cấu hình mẫu</h2>
@@ -223,6 +307,26 @@ export function Studio() {
           </div>
           <p>{switches[config.switch]}</p>
         </fieldset>
+        <fieldset>
+          <legend>Điều khiển</legend>
+          <div className="st-grid st-controls">
+            {names(controls).map((control) => (
+              <button
+                key={control}
+                aria-pressed={control === config.control}
+                onClick={() => change({ control })}
+              >
+                {controls[control]}
+                <small>
+                  {control === "dial"
+                    ? "Tiêu chuẩn"
+                    : (control === "touch" ? "+" : "") +
+                      money(controlPrice[control])}
+                </small>
+              </button>
+            ))}
+          </div>
+        </fieldset>
         <dl aria-live="polite">
           <div>
             <dt>Layout {config.layout}</dt>
@@ -230,7 +334,21 @@ export function Studio() {
           </div>
           <div>
             <dt>Switch {switchLabel[config.switch]}</dt>
-            <dd>+{money(product.price - bases[config.layout])}</dd>
+            <dd>
+              +
+              {money(
+                product.price -
+                  bases[config.layout] -
+                  controlPrice[config.control],
+              )}
+            </dd>
+          </div>
+          <div>
+            <dt>Điều khiển · {controls[config.control]}</dt>
+            <dd>
+              {config.control === "touch" ? "+" : ""}
+              {money(controlPrice[config.control])}
+            </dd>
           </div>
           <div>
             <dt>Tổng cộng</dt>

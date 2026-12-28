@@ -1,0 +1,19 @@
+.hero .orbit {
+  user-select: none;
+}
+.hero .orbit figcaption {
+  font-size: 13px;
+  color: #645e55;
+  text-align: center;
+  bottom: 3%;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero .orbit {
+    touch-action: pan-y;
+    cursor: grab;
+  }
+  .hero .orbit:active {
+    cursor: grabbing;
+  }
+}
