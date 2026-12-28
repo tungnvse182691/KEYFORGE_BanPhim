@@ -36,7 +36,7 @@ function legends(keys: Key[], palette: StudioConfig["keys"]) {
       ctx.fillStyle = new T.Color(color).g > 0.32 ? "#23221f" : "#fff8e9";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      const size = label.length > 1 ? (w === 1 ? 0.225 : 0.265) : 0.39;
+      const size = label.length > 1 ? (w === 1 ? 0.25 : 0.29) : 0.43;
       ctx.scale(0.01, 0.01);
       ctx.font = "700 " + size * 100 + "px Arial";
       ctx.fillText(label, 0, 1, (w - 0.38) * 100);

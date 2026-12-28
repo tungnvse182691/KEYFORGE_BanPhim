@@ -113,6 +113,31 @@ function useBoardAngles(
   const invalidate = useThree((s) => s.invalidate);
   const setDpr = useThree((s) => s.setDpr);
   const initialDpr = useThree((s) => s.viewport.initialDpr);
+  const mobile = useMedia("(max-width:767px), (pointer:coarse)");
+  const sample = useRef({ active: false, frames: 0, seconds: 0 });
+  // Count rendered frames only during a drag, excluding demand-mode idle time.
+  useFrame(({ viewport }, dt) => {
+    const stats = sample.current;
+    if (!stats.active) return;
+    if (stats.frames === 0 || dt > 0.5) {
+      stats.frames = 1;
+      stats.seconds = 0;
+      return;
+    }
+    stats.frames++;
+    stats.seconds += dt;
+    if (stats.seconds < 0.75 || stats.frames < 5) return;
+    const fps = (stats.frames - 1) / stats.seconds;
+    const floor = Math.min(initialDpr, 1.5);
+    const next =
+      fps < 30
+        ? Math.max(floor, viewport.dpr - 0.25)
+        : fps > 50
+          ? Math.min(initialDpr, viewport.dpr + 0.25)
+          : viewport.dpr;
+    if (next !== viewport.dpr) setDpr(next);
+    stats.frames = 0;
+  });
   const angles = useRef({ yaw: 0.29, pitch: 0.88, touched: false });
   useEffect(() => {
     if (!hero || !view) return;
@@ -161,12 +186,14 @@ function useBoardAngles(
       );
       if (!drag.moving) {
         drag.moving = true;
-        setDpr(Math.min(initialDpr, canvas.clientWidth > 600 ? 0.8 : 1));
+        if (mobile) sample.current = { active: true, frames: 0, seconds: 0 };
+        else setDpr(Math.min(initialDpr, canvas.clientWidth > 600 ? 0.8 : 1));
       }
       invalidate();
     }
     function release(e: PointerEvent) {
       if (drag?.id !== e.pointerId) return;
+      sample.current.active = false;
       if (drag.moving) setDpr(initialDpr);
       drag = undefined;
       invalidate();
@@ -175,12 +202,13 @@ function useBoardAngles(
     canvas.addEventListener("pointermove", move);
     canvas.addEventListener("lostpointercapture", release);
     return () => {
+      sample.current.active = false;
       canvas.style.touchAction = previous;
       canvas.removeEventListener("pointerdown", down);
       canvas.removeEventListener("pointermove", move);
       canvas.removeEventListener("lostpointercapture", release);
     };
-  }, [canvas, enabled, hero, invalidate, initialDpr, setDpr]);
+  }, [canvas, enabled, hero, invalidate, initialDpr, setDpr, mobile]);
   return angles;
 }
 function Product({
@@ -369,7 +397,7 @@ export default function Scene(props: SceneProps) {
   const hero = props.mode === "hero";
   const interactive = hero || props.mode === "studio";
   const dpr = interactive
-    ? Math.min(window.devicePixelRatio, wide && !coarse ? 1.25 : 1)
+    ? Math.min(window.devicePixelRatio, wide && !coarse ? 1.25 : 2)
     : slow
       ? 1
       : MathUtils.clamp(
@@ -432,7 +460,7 @@ export default function Scene(props: SceneProps) {
             gl.toneMapping = ACESFilmicToneMapping;
             gl.toneMappingExposure = 0.98;
           }}
-          gl={{ alpha: true, antialias: !hero || wide }}
+          gl={{ alpha: true, antialias: true }}
         >
           <hemisphereLight intensity={0.34} groundColor="#bcafa0" />
           <directionalLight
