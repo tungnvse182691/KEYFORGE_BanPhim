@@ -293,15 +293,6 @@ figcaption svg {
   }
 }
 
-.hero figure canvas {
-  mask-image: linear-gradient(
-    90deg,
-    transparent,
-    #000 4.5%,
-    #000 95.5%,
-    transparent
-  );
-}
 .page {
   width: 100%;
   max-width: 1320px;

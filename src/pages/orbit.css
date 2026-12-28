@@ -1,6 +1,7 @@
 .hero .orbit {
   user-select: none;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) auto;
   padding-bottom: 1%;
 }
@@ -9,6 +10,7 @@
   touch-action: pan-y;
   cursor: grab;
   min-height: 0;
+  min-width: 0;
 }
 .orbit-stage:active {
   cursor: grabbing;
@@ -25,7 +27,8 @@
   touch-action: manipulation;
 }
 .hero .orbit canvas {
-  mask-image: none;
+  display: block;
+  object-fit: contain;
   pointer-events: auto;
   touch-action: pan-y;
   will-change: transform;

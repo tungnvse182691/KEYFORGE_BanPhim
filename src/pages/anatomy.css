@@ -135,7 +135,6 @@
   }
 }
 .hero figure img,
-.hero figure canvas,
 .anatomy-model img,
 .anatomy-model canvas {
   position: absolute;

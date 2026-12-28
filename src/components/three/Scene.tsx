@@ -103,6 +103,8 @@ type SceneProps = {
   exploded?: boolean;
   view?: { index: number };
 };
+const heroYaw = MathUtils.degToRad(14);
+const heroPitch = MathUtils.degToRad(65);
 const pole = Math.PI / 2 - 0.001;
 function useBoardAngles(
   enabled: boolean,
@@ -138,13 +140,17 @@ function useBoardAngles(
     if (next !== viewport.dpr) setDpr(next);
     stats.frames = 0;
   });
-  const angles = useRef({ yaw: 0.29, pitch: 0.88, touched: false });
+  const angles = useRef({
+    yaw: hero ? heroYaw : 0.29,
+    pitch: hero ? heroPitch : 0.88,
+    touched: false,
+  });
   useEffect(() => {
     if (!hero || !view) return;
     const target = angles.current;
-    const delta = [0.48, 0, -0.48][view.index] - target.yaw;
+    const delta = [heroYaw, 0, -heroYaw][view.index] - target.yaw;
     target.yaw += Math.atan2(Math.sin(delta), Math.cos(delta));
-    target.pitch = view.index === 1 ? pole : 0.88;
+    target.pitch = view.index === 1 ? pole : heroPitch;
     target.touched = true;
     invalidate();
   }, [hero, view, invalidate]);
@@ -228,7 +234,7 @@ function Product({
     mode === "hero",
     view,
   );
-  const pitch = useRef(0.88);
+  const pitch = useRef(mode === "hero" ? heroPitch : 0.88);
   const open = useRef(0);
   const { width: span, depth } = layouts[config?.layout ?? "75%"];
   const front = config?.rest && config.rest !== "off" ? 3.7 : 0;
@@ -284,7 +290,7 @@ function Product({
     } else {
       const target = angles.current;
       if (mode === "hero" && !target.touched)
-        target.yaw = 0.48 + Math.sin(t * 0.22) * 0.16;
+        target.yaw = heroYaw + Math.sin(t * 0.22) * 0.045;
       const follow = still
         ? 1
         : 1 - Math.exp(-(mode === "hero" ? 11 : 19) * dt);
@@ -362,7 +368,11 @@ function Product({
     <>
       <group
         ref={ref}
-        rotation={[0, mode === "hero" ? 0.48 : mode === "login" ? 0.36 : 0, 0]}
+        rotation={[
+          0,
+          mode === "hero" ? heroYaw : mode === "login" ? 0.36 : 0,
+          0,
+        ]}
       >
         <Keyboard3D volume={volume} stack={stack} config={config} />
         {mode === "login" && <StageKeys still={still} />}
