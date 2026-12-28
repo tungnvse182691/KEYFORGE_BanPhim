@@ -13,22 +13,37 @@ import {
 import { useProducts, useProduct } from "../lib/api";
 import { money, type Product } from "../lib/types";
 import { remaining, useCart } from "../store/cart";
-import { Keyboard } from "../components/ui/Keyboard";
+
 import { KeyboardPhotos } from "../components/ui/KeyboardPhotos";
 import { Loading, Failure } from "../components/ui/Feedback";
 import "./shop.css";
 
+const photoIds: Record<string, string> = {
+  nhom: "18382824",
+  soi: "18102385",
+  reu: "14008190",
+  dao: "3829226",
+  bien: "18382823",
+  than: "18382829",
+  cat: "10988699",
+  gach: "34877292",
+};
 function Preview({ product }: { product: Product }) {
+  const id = photoIds[product.id];
+  const [failed, setFailed] = useState<string>();
   return (
-    <div
-      className="board-preview"
-      style={{
-        backgroundColor: `color-mix(in srgb, ${product.color} 15%, #eee8dd)`,
-      }}
-    >
-      <div className="board-tilt">
-        <Keyboard product={product} />
-      </div>
+    <div className="board-preview">
+      {id && failed !== id ? (
+        <img
+          loading="lazy"
+          decoding="async"
+          src={`https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=800`}
+          alt={`Ảnh minh họa thực tế cho bàn phím cơ ${product.name}`}
+          onError={() => setFailed(id)}
+        />
+      ) : (
+        <strong>{product.name}</strong>
+      )}
     </div>
   );
 }
@@ -247,7 +262,10 @@ function Detail({ product }: { product: Product }) {
   const quantity = Math.max(0, Math.min(selected, available));
   return (
     <div className="board-detail">
-      <Preview product={product} />
+      <div>
+        <Preview product={product} />
+        <p className="mt-3 text-center text-sm">Ảnh minh họa thực tế</p>
+      </div>
       <div className="board-info">
         <Rating product={product} />
         <h1 className="page-title">{product.name}</h1>

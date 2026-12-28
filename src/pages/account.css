@@ -88,7 +88,7 @@
     display: block;
   }
   .access-art {
-    display: none;
+    margin-bottom: 24px;
   }
   .management dl,
   .manage-row {
@@ -109,10 +109,21 @@
     font-size: 16px;
     gap: 3px;
   }
-  .bar .brand svg {
+  .bar .brand img {
     width: 22px;
   }
   .bar .cart {
     gap: 2px;
+  }
+}
+
+@media (max-width: 800px) {
+  .access-art img {
+    aspect-ratio: 2.35;
+    object-fit: cover;
+  }
+  .access-art {
+    max-width: 430px;
+    margin: 0 auto 24px;
   }
 }

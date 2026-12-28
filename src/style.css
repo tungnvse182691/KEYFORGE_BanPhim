@@ -13,8 +13,7 @@ header {
   background: #f4efe6;
   z-index: 4;
 }
-.bar,
-footer {
+.bar {
   margin: 0 var(--pad);
   height: var(--head);
   border-bottom: 1px solid #14121030;
@@ -177,13 +176,7 @@ figcaption svg {
   background: #e85d1f;
   width: 18px;
 }
-footer {
-  height: 68px;
-  border: 0;
-  border-top: 1px solid #14121030;
-  font-size: 13px;
-  color: #665f55;
-}
+
 .still {
   position: absolute;
   inset: 20% 10%;
@@ -236,7 +229,7 @@ footer {
     font-size: 19px;
     gap: 6px;
   }
-  .brand svg {
+  .brand img {
     width: 28px;
   }
   .cart {
@@ -297,10 +290,6 @@ footer {
   figcaption {
     bottom: 0;
     font-size: 12px;
-  }
-  footer {
-    height: 58px;
-    font-size: 11px;
   }
 }
 
@@ -470,40 +459,7 @@ button:enabled:hover {
   border-color: #e85d1f;
   background: #e85d1f24;
 }
-footer {
-  height: auto;
-  padding: 32px 0;
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 24px;
-  font-size: 14px;
-}
-footer b {
-  font-size: 19px;
-  color: #141210;
-  letter-spacing: -0.04em;
-}
-footer > p {
-  grid-column: 1/-1;
-  border-top: 1px solid #14121020;
-  padding-top: 18px;
-}
-.foot-links {
-  display: flex;
-  gap: 4px 22px;
-  flex-wrap: wrap;
-  align-items: center;
-  color: #141210;
-  font-weight: 600;
-}
-.foot-links a {
-  padding: 12px 0;
-}
 @media (max-width: 767px) {
-  footer {
-    grid-template-columns: 1fr;
-    gap: 14px;
-  }
   nav,
   nav.open {
     display: grid;

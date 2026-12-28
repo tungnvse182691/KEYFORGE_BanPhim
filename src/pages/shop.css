@@ -112,13 +112,32 @@
   border-radius: 16px;
   overflow: hidden;
 }
-.board-tilt {
-  width: 82%;
-  transform: rotate(-8deg) translateY(6%);
+.board-preview {
+  background: #e9ddcb;
+  position: relative;
+  text-align: center;
+}
+.board-preview img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
   transition: transform 0.3s ease;
 }
-.board-card a:hover .board-tilt {
-  transform: rotate(-5deg) scale(1.05);
+.board-card a:hover .board-preview img {
+  transform: scale(1.04);
+}
+.board-card .board-rating,
+.board-arrow {
+  background: #fffaf0ef;
+  border-radius: 24px;
+  padding: 5px 9px;
+}
+.board-card .board-arrow {
+  width: 30px;
+  height: 30px;
+  padding: 5px;
 }
 .board-card .board-rating,
 .board-arrow {
@@ -340,7 +359,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .board-tilt {
+  .board-preview img {
     transition: none;
   }
 }
@@ -389,7 +408,7 @@
 }
 .keyboard-photos > div {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21%), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(21%, 1fr));
   gap: clamp(12px, 1.5vw, 24px);
 }
 .keyboard-photos img {

@@ -1,3 +1,4 @@
+import { Brand, Footer } from "./components/ui/Footer";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, lazy, Suspense, useRef } from "react";
 import { useCart } from "./store/cart";
@@ -89,18 +90,7 @@ function App() {
             if ((e.target as Element).closest("a")) toggle(false);
           }}
         >
-          <Link className="brand flex items-center" to="/">
-            <svg
-              width="36"
-              height="34"
-              viewBox="0 0 36 34"
-              fill="#e85d1f"
-              aria-hidden
-            >
-              <path d="M0 3h9v28H0zM12 3h9v8l6-8h9L25 17l11 14H25l-4-6v6h-9z" />
-            </svg>
-            KEYFORGE
-          </Link>
+          <Brand />
           <nav
             ref={menu}
             aria-label="Điều hướng chính"
@@ -193,26 +183,7 @@ function App() {
             />
           </Routes>
         </Suspense>
-        <footer>
-          <div>
-            <Link to="/" className="inline-flex items-center gap-1">
-              <img src="/k.svg" width="28" height="28" alt="" />
-              <b>KEYFORGE</b>
-            </Link>
-            <p>Khám phá bàn phím cơ và tự phối màu cho từng bộ phím.</p>
-          </div>
-          <div className="foot-links">
-            {Object.entries(pages)
-              .slice(0, 4)
-              .map(([url, label]) => (
-                <Link key={url} to={url}>
-                  {label}
-                </Link>
-              ))}
-            <Link to={account}>{accountLabel}</Link>
-          </div>
-          <p>Dữ liệu sản phẩm là dữ liệu mẫu phục vụ bản dựng thử</p>
-        </footer>
+        <Footer />
       </div>
     </>
   );

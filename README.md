@@ -23,3 +23,31 @@ máy chủ thật khi phát triển. Không bật VITE_MOCK=true trên website t
 Máy chủ phải xác thực phiên, kiểm tra quyền từng đơn và từng yêu cầu quản trị.
 Các tài khoản mẫu và chặn tuyến phía trình duyệt chỉ phục vụ demo.
 Xem hợp đồng API trong src/lib/api.ts và src/lib/auth.ts.
+
+## Tính năng chính
+
+- Trang chủ giới thiệu bàn phím 3D, cấu tạo từng lớp và các cấu hình mẫu.
+- Cửa hàng hỗ trợ tìm kiếm, lọc và xem chi tiết từng mẫu. Ảnh minh họa lấy từ Pexels và Unsplash bằng URL ngoài.
+- Studio cho phép chọn bố cục, phối màu, đổi switch và xem trước bàn phím.
+- Giỏ hàng và thanh toán hỗ trợ cập nhật số lượng, nhập thông tin giao hàng và xem lại đơn.
+- Trang quản trị cho phép tìm đơn, cập nhật trạng thái, xem giá trị đơn đã giao và tra cứu tồn kho.
+
+## Công nghệ
+
+- React 19, TypeScript, Vite, Tailwind CSS v4 và React Router cho giao diện và điều hướng.
+- three (Three.js), React Three Fiber, drei và GSAP cho mô hình 3D và chuyển động.
+- MSW mô phỏng API, TanStack Query quản lý truy vấn, Zustand lưu trạng thái giỏ hàng và Zod kiểm tra dữ liệu.
+
+## Cấu trúc thư mục
+
+| Đường dẫn | Nội dung |
+| --- | --- |
+| `public/` | Biểu tượng trang và tệp chạy MSW |
+| `src/main.tsx` | Khởi tạo ứng dụng và khai báo tuyến |
+| `src/pages/` | Các trang và kiểu trình bày riêng |
+| `src/components/ui/` | Logo, chân trang, ảnh và thành phần dùng chung |
+| `src/components/three/` | Cảnh và mô hình bàn phím 3D |
+| `src/lib/` | Kiểu dữ liệu, truy vấn API, phiên đăng nhập và cấu hình |
+| `src/mocks/` | Dữ liệu mẫu và bộ xử lý yêu cầu mô phỏng |
+| `src/store/` | Trạng thái giỏ hàng |
+| `screenshots/` | Ảnh chụp giao diện trên máy tính và điện thoại |
