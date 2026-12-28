@@ -57,6 +57,18 @@ function Presets() {
       {data.map((p) => (
         <Link
           className="preset"
+          onPointerDown={(e) => {
+            if (e.pointerType === "touch") e.currentTarget.dataset.pressed = "";
+          }}
+          onPointerUp={(e) => {
+            delete e.currentTarget.dataset.pressed;
+          }}
+          onPointerCancel={(e) => {
+            delete e.currentTarget.dataset.pressed;
+          }}
+          onPointerLeave={(e) => {
+            delete e.currentTarget.dataset.pressed;
+          }}
           to={"/studio?preset=" + encodeURIComponent(p.id)}
           key={p.id}
         >

@@ -379,9 +379,42 @@ button:disabled {
   border-radius: 18px;
   border: 1px solid transparent;
 }
-.preset:hover,
-.preset[aria-current] {
+.preset:is(:hover, :focus-visible, [aria-current], :active, [data-pressed]) {
+  text-decoration: none;
   border-color: #e85d1f;
+  box-shadow: 0 14px 28px -12px #39241138;
+}
+.preset:is(:active, [data-pressed]) {
+  background: #f3dfcd;
+  box-shadow: inset 0 2px 5px #39241119;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .preset {
+    transition:
+      transform 200ms ease-out,
+      box-shadow 200ms ease-out,
+      border-color 140ms ease-out;
+  }
+  .preset > svg {
+    transition: transform 260ms ease-out;
+  }
+  .preset:is(:hover, :focus-visible, [aria-current]) {
+    transform: translateY(-5px);
+  }
+  .preset:is(:hover, :focus-visible, [aria-current]) > svg {
+    transform: perspective(600px) translateY(-4px) rotateX(8deg) rotateZ(-5deg)
+      scale(1.07);
+  }
+  .preset:is(:active, [data-pressed]) {
+    transform: translateY(2px) scale(0.985);
+  }
+  .preset:is(:active, [data-pressed]) > svg {
+    transform: scale(0.99);
+  }
+  .preset:is(:active, [data-pressed]),
+  .preset:is(:active, [data-pressed]) > svg {
+    transition-duration: 55ms;
+  }
 }
 .preset > svg {
   margin: 15px auto 32px;
