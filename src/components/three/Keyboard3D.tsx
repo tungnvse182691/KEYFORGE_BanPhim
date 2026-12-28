@@ -4,119 +4,10 @@ import { RoundedBox } from "@react-three/drei";
 import * as T from "three";
 
 import type { StudioConfig } from "../../lib/studio";
-type Layout = StudioConfig["layout"];
-type Key = {
-  x: number;
-  z: number;
-  w: number;
-  label: string;
-  shade: number;
-  index: number;
-};
-
+import { layouts, type Key } from "../../lib/layouts";
+export { layouts };
 const orange = "#ed500b";
 const defaultKeys = ["#eee5d3", "#353432", orange] as const;
-function createLayout(layout: Layout) {
-  const wide = layout === "TKL",
-    compact = layout === "65%";
-  const span = wide ? 18.35 : 16.16;
-  const keys: Key[] = [];
-  function row(z: number, ...parts: string[]) {
-    let x = -span / 2;
-    for (const part of parts) {
-      const [label, width, shade] = part.split(":");
-      const w = Number(width || 1);
-      if (label !== "_") {
-        const tone = shade === "o" ? 2 : shade === "d" ? 1 : 0;
-        keys.push({
-          x: x + w / 2,
-          z: z - (compact ? 0.6 : 0),
-          w,
-          label,
-          shade: tone,
-          index: keys.length,
-        });
-      }
-      x += w;
-    }
-  }
-  if (!compact)
-    row(
-      -2.6,
-      "Esc:1:o",
-      wide ? "_:1" : "_:0.35",
-      ..."F1 F2 F3 F4".split(" "),
-      wide ? "_:0.5" : "_:0.25",
-      ..."F5 F6 F7 F8".split(" ").map((k) => k + ":1:d"),
-      wide ? "_:0.5" : "_:0.25",
-      ..."F9 F10 F11 F12".split(" "),
-      ...(wide
-        ? ["_:0.35", "Prt:1:d", "Scr:1:d", "Pau:1:d"]
-        : ["_:0.15", "Del:1:d"]),
-    );
-  row(
-    -1.4,
-    compact ? "Esc:1:o" : "`",
-    ..."1 2 3 4 5 6 7 8 9 0 - =".split(" "),
-    "←:2:d",
-    ...(wide
-      ? ["_:0.35", "Ins:1:d", "Home:1:d", "PgUp:1:d"]
-      : ["_:0.16", compact ? "Del:1:d" : "Home:1:d"]),
-  );
-  row(
-    -0.4,
-    "Tab:1.5:d",
-    ..."QWERTYUIOP[]",
-    "\\:1.5",
-    ...(wide
-      ? ["_:0.35", "Del:1:d", "End:1:d", "PgDn:1:d"]
-      : ["_:0.16", "PgUp:1:d"]),
-  );
-  row(
-    0.6,
-    "Caps:1.75:d",
-    ..."ASDFGHJKL;'",
-    "Enter:2.25:o",
-    ...(wide ? [] : ["_:0.16", "PgDn:1:d"]),
-  );
-  row(
-    1.6,
-    "Shift:2.25:d",
-    ..."ZXCVBNM,./",
-    ...(wide
-      ? ["Shift:2.75:d", "_:1.35", "↑:1:d"]
-      : ["Shift:1.75:d", "↑:1:d", "_:0.16", "End:1:d"]),
-  );
-  row(
-    2.6,
-    "Ctrl:1.25:d",
-    "◆:1.25:d",
-    "Alt:1.25:d",
-    " :6.25",
-    ...(wide
-      ? [
-          "Alt:1.25:d",
-          "◆:1.25:d",
-          "Fn:1.25:d",
-          "Ctrl:1.25:d",
-          "_:0.35",
-          "←:1:d",
-          "↓:1:d",
-          "→:1:d",
-        ]
-      : ["Alt:1:d", "Fn:1:d", "Ctrl:1:d", "←:1:d", "↓:1:d", "_:0.16", "→:1:d"]),
-  );
-
-  const widths = [...new Set(keys.map((k) => k.w))].map((w) =>
-    keys.filter((k) => k.w === w),
-  );
-  return { keys, widths, width: span + 0.8, depth: compact ? 5.8 : 7 };
-}
-export const layouts = {
-  "65%": createLayout("65%"),
-  "75%": createLayout("75%"),
-  TKL: createLayout("TKL"),
-};
 function texture(
   width: number,
   height: number,
@@ -133,7 +24,7 @@ function texture(
 }
 
 function legends(keys: Key[], palette: StudioConfig["keys"]) {
-  return texture(2048, 2048, (ctx) => {
+  return texture(2048, 2240, (ctx) => {
     for (const { index, label, shade, w } of keys) {
       const color = palette[shade];
       ctx.save();
@@ -187,7 +78,7 @@ function capGeometry(w: number, group: Key[]) {
         pos.push(x, height, z);
         uv.push(
           (128 + (224 * x) / (w - 0.08)) / 2048,
-          -(80 + (128 * z) / 0.92) / 2048,
+          -(80 + (128 * z) / 0.92) / 2240,
         );
         colors.push(light, light, light);
         if (ring) {
@@ -205,7 +96,7 @@ function capGeometry(w: number, group: Key[]) {
   geometry.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
   const offsets = group.flatMap((k) => [
     (k.index % 8) / 8,
-    1 - (Math.floor(k.index / 8) * 160) / 2048,
+    1 - (Math.floor(k.index / 8) * 160) / 2240,
   ]);
   geometry.setAttribute(
     "legendOffset",
@@ -236,8 +127,11 @@ function Batch({
   const ref = useRef<T.InstancedMesh>(null!);
   useLayoutEffect(() => {
     const m = new T.Matrix4();
-    group.forEach(({ x, z }, i) =>
-      ref.current.setMatrixAt(i, m.makeTranslation(x, y, z)),
+    group.forEach(({ x, z, tall }, i) =>
+      ref.current.setMatrixAt(
+        i,
+        m.makeScale(1, 1, tall && y === 0.438 ? 2.08 : 1).setPosition(x, y, z),
+      ),
     );
     ref.current.instanceMatrix.needsUpdate = true;
     ref.current.computeBoundingSphere();
@@ -384,6 +278,82 @@ function TouchStrip({ width, volume }: { width: number; volume: number }) {
     </group>
   );
 }
+function Screen({ volume }: { volume: number }) {
+  const map = useMemo(
+    () =>
+      texture(512, 192, (c) => {
+        c.fillStyle = "#080c10";
+        c.fillRect(0, 0, 512, 192);
+        c.fillStyle = "#ff702d";
+        c.font = "bold 54px Arial";
+        c.fillText("KEYFORGE", 22, 65);
+        c.fillStyle = "#fff";
+        c.font = "bold 66px Arial";
+        c.fillText(volume + "%", 108, 158);
+        c.font = "bold 45px Arial";
+        c.fillText("92%", 363, 153);
+        c.fillStyle = "#94e2ab";
+        c.fillRect(368, 29, 108, 32);
+        c.fillStyle = "#fff";
+        c.beginPath();
+        c.moveTo(24, 113);
+        c.lineTo(43, 113);
+        c.lineTo(68, 92);
+        c.lineTo(68, 159);
+        c.lineTo(43, 138);
+        c.lineTo(24, 138);
+        c.fill();
+        c.strokeStyle = "#fff";
+        c.lineWidth = 7;
+        c.beginPath();
+        c.arc(62, 125, 31, -0.8, 0.8);
+        c.stroke();
+      }),
+    [volume],
+  );
+  useLayoutEffect(() => () => map.dispose(), [map]);
+  return (
+    <group rotation-x={0.24}>
+      <RoundedBox args={[4.18, 0.25, 1.62]} radius={0.12}>
+        <meshStandardMaterial color="#111215" roughness={0.12} />
+      </RoundedBox>
+      <mesh rotation-x={-Math.PI / 2} position-y={0.13}>
+        <planeGeometry args={[3.98, 1.47]} />
+        <meshBasicMaterial map={map} toneMapped={false} />
+      </mesh>
+    </group>
+  );
+}
+// Project the grain along the board instead of following the bevel UVs.
+const woodUV: T.MeshStandardMaterial["onBeforeCompile"] = (shader) => {
+  shader.vertexShader = shader.vertexShader.replace(
+    "#include <uv_vertex>",
+    `#include <uv_vertex>
+#ifdef USE_MAP
+vMapUv=vec2(.5+position.x/25.,.5+(position.z+position.y*.81)/9.);
+#endif
+`,
+  );
+};
+function grain() {
+  return texture(1024, 256, (c) => {
+    c.fillStyle = "#fff2d5";
+    c.fillRect(0, 0, 1024, 256);
+    for (let i = 0; i < 550; i++) {
+      c.strokeStyle =
+        "rgba(91,39,9," + (0.05 + 0.34 * Math.sin(i * 0.24) ** 4) + ")";
+      c.beginPath();
+      for (let x = 0; x <= 1024; x += 8)
+        c.lineTo(
+          x,
+          i / 2 +
+            4 * Math.sin(x * 0.015 + i * 0.03) +
+            1.2 * Math.sin(x * 0.042 + i),
+        );
+      c.stroke();
+    }
+  });
+}
 export default function Keyboard3D({
   volume,
   config,
@@ -403,14 +373,49 @@ export default function Keyboard3D({
   const { keys, widths, width, depth } = layouts[layout];
   const palette = config?.keys ?? defaultKeys;
   const body = config?.color ?? "#c6bca9";
+  const wood = useMemo(grain, []);
+  useLayoutEffect(() => () => wood.dispose(), [wood]);
+  const screen = config?.display === "on",
+    rest = config?.rest ?? "off";
+  const shell = {
+    color: body,
+    onBeforeCompile: woodUV,
+    map: config?.material === "wood" ? wood : null,
+    metalness:
+      config?.material === "wood"
+        ? 0
+        : config?.material === "plastic"
+          ? 0.03
+          : 0.43,
+    roughness:
+      config?.material === "wood"
+        ? 0.72
+        : config?.material === "plastic"
+          ? 0.24
+          : 0.39,
+  };
+  const rail =
+    screen || control === "touch" || (control === "dial" && layout !== "75%");
+  const railDepth = screen ? 1.92 : 1.04;
   const stem = { Linear: "#e74622", Tactile: "#995329", Clicky: "#238cdb" }[
     config?.switch ?? "Linear"
   ];
   const atlas = useMemo(() => legends(keys, palette), [keys, palette]);
   const pcb = useMemo(circuit, []);
   const caps = useMemo(
-    () => widths.map((group) => capGeometry(group[0].w, group)),
-    [widths],
+    () =>
+      widths.map((group) =>
+        capGeometry(group[0].w, group).scale(
+          1,
+          config?.profile === "low"
+            ? 0.52
+            : config?.profile === "high"
+              ? 1.65
+              : 1,
+          1,
+        ),
+      ),
+    [widths, config?.profile],
   );
   const plate = useMemo(
     () => frame(width - 0.65, depth - 0.65, keys),
@@ -427,25 +432,46 @@ export default function Keyboard3D({
   return (
     <group ref={stack}>
       <group name="case">
-        {(control === "touch" || (control === "dial" && layout !== "75%")) && (
-          <group position={[0, 0, -depth / 2 - 0.49]}>
+        {rest !== "off" && (
+          <RoundedBox
+            args={[width, rest === "wood" ? 0.72 : 0.94, 3.25]}
+            radius={rest === "wood" ? 0.19 : 0.42}
+            position={[0, -0.57, depth / 2 + 2.05]}
+            castShadow
+            receiveShadow
+          >
+            <meshStandardMaterial
+              color={rest === "wood" ? "#b97542" : "#48352d"}
+              map={rest === "wood" ? wood : null}
+              onBeforeCompile={woodUV}
+              roughness={0.73}
+            />
+          </RoundedBox>
+        )}
+        {rail && (
+          <group position={[0, 0, -depth / 2 - railDepth / 2 + 0.03]}>
             <RoundedBox
-              args={[width, 1.15, 1.18]}
+              args={[width, 1.15, railDepth + 0.12]}
               position-y={-0.365}
               radius={0.13}
             >
-              <meshStandardMaterial
-                color={body}
-                metalness={0.43}
-                roughness={0.39}
-              />
+              <meshStandardMaterial {...shell} />
             </RoundedBox>
-            {control === "touch" ? (
-              <group position-y={0.28}>
-                <TouchStrip width={width} volume={volume ?? 50} />
+            {screen && (
+              <group position={[width / 2 - 2.45, 0.53, 0]}>
+                <Screen volume={volume ?? 60} />
               </group>
-            ) : (
-              <group position={[width / 2 - 8.34, 0, 2.6]}>
+            )}
+            {control === "touch" && (
+              <group position={[screen ? -2.22 : 0, 0.28, 0]}>
+                <TouchStrip
+                  width={screen ? width - 5 : width}
+                  volume={volume ?? 50}
+                />
+              </group>
+            )}
+            {control === "dial" && layout !== "75%" && (
+              <group position={[width / 2 - 8.34 - (screen ? 4.7 : 0), 0, 2.6]}>
                 <Dial />
               </group>
             )}
@@ -458,19 +484,11 @@ export default function Keyboard3D({
           castShadow
           receiveShadow
         >
-          <meshStandardMaterial
-            color={body}
-            roughness={0.39}
-            metalness={0.43}
-          />
+          <meshStandardMaterial {...shell} />
         </RoundedBox>
         <mesh rotation-x={-Math.PI / 2} position-y={-0.48}>
           <extrudeGeometry args={[bezel, bezelOptions]} />
-          <meshStandardMaterial
-            color={body}
-            roughness={0.37}
-            metalness={0.43}
-          />
+          <meshStandardMaterial {...shell} />
         </mesh>
         <RoundedBox
           args={[width - 0.72, 0.09, depth - 0.72]}

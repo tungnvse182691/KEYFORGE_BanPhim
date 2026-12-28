@@ -1,3 +1,4 @@
+import { layouts } from "../lib/layouts";
 import { lazy, Suspense, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
@@ -12,6 +13,11 @@ import { usePresets } from "../lib/api";
 import { money } from "../lib/types";
 import {
   bases,
+  materials,
+  rests,
+  profiles,
+  displays,
+  breakdown,
   cases,
   choicesFromId,
   controls,
@@ -45,6 +51,19 @@ function readSaved(): string[] {
   return [];
 }
 
+const tips = {
+  "40%": "Mang đi, gõ văn bản ngắn",
+  "60%": "Chơi game, rộng chỗ rê chuột",
+  "65%": "Làm việc với phím mũi tên",
+  "75%": "Lập trình với hàng phím F",
+  TKL: "Soạn thảo, điều hướng riêng",
+  "96%": "Nhập số trên bàn nhỏ",
+  "100%": "Kế toán, nhập liệu liên tục",
+};
+function pick<T extends object>(options: T) {
+  const keys = names(options);
+  return keys[Math.floor(Math.random() * keys.length)];
+}
 export function Studio() {
   const [params, setParams] = useSearchParams();
   const { data, isPending, error, refetch } = usePresets();
@@ -97,6 +116,39 @@ export function Studio() {
   function change(patch: Partial<Choices>) {
     const next = studioProduct(configure({ ...config, ...patch }));
     setParams({ config: next.id }, { replace: true });
+  }
+  function options<K extends "material" | "display" | "rest" | "profile">(
+    field: K,
+    title: string,
+    labels: Record<Choices[K], string>,
+    hint?: string,
+  ) {
+    return (
+      <fieldset>
+        <legend>
+          {title}
+          <span>{labels[config[field]]}</span>
+        </legend>
+        <div
+          className="st-grid st-extra"
+          style={{
+            gridTemplateColumns:
+              "repeat(" + Object.keys(labels).length + ",1fr)",
+          }}
+        >
+          {names(labels).map((value) => (
+            <button
+              key={value}
+              aria-pressed={config[field] === value}
+              onClick={() => change({ [field]: value })}
+            >
+              {labels[value]}
+            </button>
+          ))}
+        </div>
+        {hint && <p>{hint}</p>}
+      </fieldset>
+    );
   }
   return (
     <main className="studio">
@@ -233,20 +285,62 @@ export function Studio() {
       </div>
       <section className="st-panel">
         <h2>{preset?.name ?? "Cấu hình của bạn"}</h2>
+        <div className="st-tools">
+          <button
+            onClick={() =>
+              change({
+                layout: pick(bases),
+                material: pick(materials),
+                caseColor: pick(cases),
+                keycapColor: pick(palettes),
+                switch: pick(switches),
+                control: pick(controls),
+                rest: pick(rests),
+                display: pick(displays),
+                profile: pick(profiles),
+              })
+            }
+          >
+            Ngẫu nhiên
+          </button>
+          <button
+            onClick={() => {
+              setParams({}, { replace: true });
+              setVolume(60);
+              setMuted(false);
+              setExploded(false);
+            }}
+          >
+            Đặt lại
+          </button>
+        </div>
         <fieldset>
-          <legend>Layout</legend>
-          <div className="st-grid">
+          <legend>
+            Bố cục
+            <span>
+              {config.layout} · {layouts[config.layout].keys.length} phím
+            </span>
+          </legend>
+          <div className="st-layouts">
             {names(bases).map((layout) => (
               <button
                 key={layout}
                 aria-pressed={config.layout === layout}
                 onClick={() => change({ layout })}
               >
-                {layout}
+                <b>{layout}</b>
+                <span>{layouts[layout].keys.length} phím</span>
+                <small>{tips[layout]}</small>
               </button>
             ))}
           </div>
         </fieldset>
+        {options(
+          "material",
+          "Chất liệu vỏ",
+          materials,
+          "Nhựa giảm 400.000₫ · Gỗ thêm 600.000₫",
+        )}
         <fieldset>
           <legend>
             Màu vỏ <span>{config.caseColor}</span>
@@ -293,7 +387,9 @@ export function Studio() {
           </div>
         </fieldset>
         <fieldset>
-          <legend>Switch</legend>
+          <legend>
+            Switch<span>{switchLabel[config.switch]}</span>
+          </legend>
           <div className="st-grid">
             {names(switches).map((sw) => (
               <button
@@ -308,7 +404,9 @@ export function Studio() {
           <p>{switches[config.switch]}</p>
         </fieldset>
         <fieldset>
-          <legend>Điều khiển</legend>
+          <legend>
+            Điều khiển<span>{controls[config.control]}</span>
+          </legend>
           <div className="st-grid st-controls">
             {names(controls).map((control) => (
               <button
@@ -327,29 +425,29 @@ export function Studio() {
             ))}
           </div>
         </fieldset>
+        {options(
+          "display",
+          "Màn hình nhỏ",
+          displays,
+          "Thêm màn hình +500.000₫",
+        )}
+        {options("rest", "Kê tay", rests, "Gỗ +350.000₫ · Da +450.000₫")}
+        {options(
+          "profile",
+          "Độ cao keycap",
+          profiles,
+          "Các độ cao có cùng giá.",
+        )}
         <dl aria-live="polite">
-          <div>
-            <dt>Layout {config.layout}</dt>
-            <dd>{money(bases[config.layout])}</dd>
-          </div>
-          <div>
-            <dt>Switch {switchLabel[config.switch]}</dt>
-            <dd>
-              +
-              {money(
-                product.price -
-                  bases[config.layout] -
-                  controlPrice[config.control],
-              )}
-            </dd>
-          </div>
-          <div>
-            <dt>Điều khiển · {controls[config.control]}</dt>
-            <dd>
-              {config.control === "touch" ? "+" : ""}
-              {money(controlPrice[config.control])}
-            </dd>
-          </div>
+          {breakdown(config).map(([label, price], i) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>
+                {i > 0 && price > 0 ? "+" : ""}
+                {money(price)}
+              </dd>
+            </div>
+          ))}
           <div>
             <dt>Tổng cộng</dt>
             <dd>{money(product.price)}</dd>

@@ -4,7 +4,7 @@ const price = z.int().nonnegative();
 export const presetSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
-  layout: z.enum(["65%", "75%", "TKL"]),
+  layout: z.enum(["40%", "60%", "65%", "75%", "TKL", "96%", "100%"]),
   switch: z.string(),
   caseColor: z.string(),
   keycapColor: z.string(),
@@ -12,6 +12,10 @@ export const presetSchema = z.object({
   price,
 });
 export const productSchema = presetSchema.extend({
+  material: z.enum(["aluminum", "plastic", "wood"]).optional(),
+  rest: z.enum(["off", "wood", "leather"]).optional(),
+  display: z.enum(["off", "on"]).optional(),
+  profile: z.enum(["low", "medium", "high"]).optional(),
   control: z.enum(["dial", "touch", "none"]).optional(),
   description: z.string(),
   features: z.array(z.string()).length(3),

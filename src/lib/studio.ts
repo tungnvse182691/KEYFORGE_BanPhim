@@ -1,6 +1,14 @@
 import type { Preset, Product } from "./types";
 
-export const bases = { "65%": 2490000, "75%": 2790000, TKL: 3190000 };
+export const bases = {
+  "40%": 1790000,
+  "60%": 2190000,
+  "65%": 2490000,
+  "75%": 2790000,
+  TKL: 3190000,
+  "96%": 3490000,
+  "100%": 3790000,
+};
 export const switches = {
   Linear: "Êm, hành trình mượt và liền mạch.",
   Tactile: "Khấc nhẹ dưới đầu ngón tay khi nhận phím.",
@@ -35,7 +43,25 @@ export const controls = {
   none: "Không có",
 };
 export const controlPrice = { dial: 0, touch: 300000, none: -100000 };
+export const materials = { aluminum: "Nhôm", plastic: "Nhựa", wood: "Gỗ" };
+export const rests = {
+  off: "Không có",
+  wood: "Kê tay gỗ",
+  leather: "Kê tay da",
+};
+export const displays = { off: "Không có", on: "Màn hình nhỏ" };
+export const profiles = { low: "Thấp", medium: "Vừa", high: "Cao" };
+const defaults = {
+  material: "aluminum",
+  rest: "off",
+  display: "off",
+  profile: "medium",
+} as const;
 export type StudioConfig = {
+  material: keyof typeof materials;
+  rest: keyof typeof rests;
+  display: keyof typeof displays;
+  profile: keyof typeof profiles;
   control: keyof typeof controls;
   layout: Preset["layout"];
   switch: keyof typeof switches;
@@ -46,6 +72,7 @@ export type StudioConfig = {
 };
 export type Choices = Omit<StudioConfig, "color" | "keys">;
 export const initial: Choices = {
+  ...defaults,
   control: "dial",
   layout: "65%",
   switch: "Linear",
@@ -57,6 +84,7 @@ export function configure(c: Choices): StudioConfig {
 }
 export function fromPreset(p: Preset): Choices {
   return {
+    ...defaults,
     control: "dial",
     layout: p.layout,
     caseColor: Object.hasOwn(cases, p.caseColor)
@@ -74,7 +102,7 @@ export function fromPreset(p: Preset): Choices {
 }
 export function studioDescription(
   p: Pick<Preset, "layout" | "caseColor" | "keycapColor" | "switch"> &
-    Pick<Product, "control">,
+    Pick<Product, "control" | "material" | "display" | "rest" | "profile">,
 ) {
   return (
     "Layout " +
@@ -88,8 +116,33 @@ export function studioDescription(
       ? switchLabel[p.switch as Choices["switch"]]
       : p.switch) +
     " · Điều khiển: " +
-    controls[p.control ?? "dial"]
+    controls[p.control ?? "dial"] +
+    " · Chất liệu: " +
+    materials[p.material ?? "aluminum"] +
+    " · Màn hình: " +
+    (p.display === "on" ? "Có" : "Không") +
+    " · Kê tay: " +
+    (p.rest === "off" || !p.rest ? "Không" : p.rest === "wood" ? "Gỗ" : "Da") +
+    " · Độ cao: " +
+    profiles[p.profile ?? "medium"]
   );
+}
+export function breakdown(c: Choices): [string, number][] {
+  return [
+    ["Bố cục " + c.layout, bases[c.layout]],
+    [
+      "Vỏ " + materials[c.material],
+      { aluminum: 0, plastic: -400000, wood: 600000 }[c.material],
+    ],
+    ["Switch " + switchLabel[c.switch], c.switch === "Linear" ? 0 : 200000],
+    ["Điều khiển · " + controls[c.control], controlPrice[c.control]],
+    ["Màn hình nhỏ", c.display === "on" ? 500000 : 0],
+    [
+      "Kê tay · " +
+        (c.rest === "off" ? "Không có" : c.rest === "wood" ? "Gỗ" : "Da"),
+      { off: 0, wood: 350000, leather: 450000 }[c.rest],
+    ],
+  ];
 }
 export function studioProduct(c: StudioConfig): Product {
   const { layout, caseColor, keycapColor, color, switch: sw } = c;
@@ -99,21 +152,28 @@ export function studioProduct(c: StudioConfig): Product {
     color.slice(1),
     c.keys[2].slice(1),
     sw,
-    ...(c.control === "dial" ? [] : [c.control]),
+    ...(names(defaults).some((k) => c[k] !== defaults[k])
+      ? [c.control, c.material, c.rest, c.display, c.profile]
+      : c.control === "dial"
+        ? []
+        : [c.control]),
   ].join("-");
   return {
     id,
     control: c.control,
+    material: c.material,
+    rest: c.rest,
+    display: c.display,
+    profile: c.profile,
     layout,
     caseColor,
     keycapColor,
     color,
     switch: sw,
-    price:
-      bases[layout] + controlPrice[c.control] + (sw === "Linear" ? 0 : 200000),
+    price: breakdown(c).reduce((sum, [, price]) => sum + price, 0),
     name: "KEYFORGE Studio",
     description: studioDescription(c),
-    features: ["Vỏ nhôm", "Keycap PBT", switches[sw]],
+    features: ["Vỏ " + materials[c.material], "Keycap PBT", switches[sw]],
     stock: 99,
     rating: 0,
     reviews: 0,
@@ -123,8 +183,19 @@ export function names<T extends object>(obj: T) {
   return Object.keys(obj) as (keyof T & string)[];
 }
 export function choicesFromId(id: string): Choices | undefined {
-  const [prefix, size, shell, accent, sw, control = "dial", extra] =
-    id.split("-");
+  const [
+    prefix,
+    size,
+    shell,
+    accent,
+    sw,
+    control = "dial",
+    material = "aluminum",
+    rest = "off",
+    display = "off",
+    profile = "medium",
+    extra,
+  ] = id.split("-");
   const layout = names(bases).find((l) => l.replace("%", "") === size);
   const caseColor = names(cases).find((name) => cases[name] === "#" + shell);
   const keycapColor = names(palettes).find(
@@ -134,13 +205,29 @@ export function choicesFromId(id: string): Choices | undefined {
   if (
     prefix === "studio" &&
     extra === undefined &&
+    (material === "aluminum" ||
+      material === "wood" ||
+      material === "plastic") &&
+    (rest === "off" || rest === "wood" || rest === "leather") &&
+    (display === "on" || display === "off") &&
+    (profile === "low" || profile === "medium" || profile === "high") &&
     (control === "dial" || control === "touch" || control === "none") &&
     layout &&
     caseColor &&
     keycapColor &&
     kind
   )
-    return { control, layout, caseColor, keycapColor, switch: kind };
+    return {
+      material,
+      rest,
+      display,
+      profile,
+      control,
+      layout,
+      caseColor,
+      keycapColor,
+      switch: kind,
+    };
 }
 export function studioFromId(id: string): Product | undefined {
   const c = choicesFromId(id);

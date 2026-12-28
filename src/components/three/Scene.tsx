@@ -99,7 +99,18 @@ function Product({
   const touched = useRef(false);
   const open = useRef(0);
   const { width: span, depth } = layouts[config?.layout ?? "75%"];
+  const front = config?.rest && config.rest !== "off" ? 3.7 : 0;
+  const back =
+    config?.display === "on"
+      ? 1.92
+      : volume !== undefined &&
+          (config?.control === "touch" ||
+            (config?.control === "dial" && config.layout !== "75%"))
+        ? 1.04
+        : 0;
+  const totalDepth = depth + front + back;
   const { width, height } = useThree((s) => s.viewport);
+  const prevSpan = useRef(span);
   useFrame(({ clock, pointer, camera }, dt) => {
     const g = ref.current;
     const t = still ? 0 : clock.elapsedTime;
@@ -171,6 +182,11 @@ function Product({
           : 3.1 * amount;
       layers[i].position.y = rise;
     }
+    stack.current.position.z = (back - front) / 2;
+    stack.current.scale.x = still
+      ? 1
+      : MathUtils.lerp((stack.current.scale.x * prevSpan.current) / span, 1, k);
+    prevSpan.current = span;
     stack.current.position.y = -rise / 2;
     floor.current.position.y = -rise / 2 - 1.42;
     const elevation = Math.atan2(
@@ -178,13 +194,26 @@ function Product({
       Math.hypot(camera.position.x, camera.position.z),
     );
     const yaw = g.rotation.y - Math.atan2(camera.position.x, camera.position.z);
+    const visibleSpan = span * stack.current.scale.x;
     const projectedDepth =
-      span * Math.abs(Math.sin(yaw)) + depth * Math.abs(Math.cos(yaw));
+      visibleSpan * Math.abs(Math.sin(yaw)) +
+      totalDepth * Math.abs(Math.cos(yaw));
     const projectedHeight =
       projectedDepth * Math.sin(elevation) +
       (rise + 2.55) * Math.cos(elevation);
     g.scale.setScalar(
-      Math.min(width / (span + 3.1), height / (projectedHeight + 1.95)),
+      Math.min(
+        width /
+          (volume === undefined
+            ? span + 3.1
+            : Math.max(
+                visibleSpan + 2.5 + (24 - visibleSpan) * 0.35,
+                visibleSpan * Math.abs(Math.cos(yaw)) +
+                  totalDepth * Math.abs(Math.sin(yaw)) +
+                  1.2,
+              )),
+        height / (projectedHeight + 1.95),
+      ),
     );
   }, -0.5);
   return (
@@ -213,7 +242,7 @@ function Product({
         {mode === "login" && <StageKeys still={still} />}
         {mode !== "hero" && (
           <group ref={floor}>
-            <CaseShadow width={span} depth={depth} />
+            <CaseShadow width={span} depth={totalDepth} />
           </group>
         )}
       </group>
