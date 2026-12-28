@@ -1,0 +1,440 @@
+.page.management {
+  padding-top: 32px;
+  --ink: #1d1b18;
+  --muted: #6b6259;
+  --line: #e4ddd1;
+  --orange: #f04e14;
+}
+.admin-title,
+.chart-heading,
+.admin-tools,
+.metric span,
+.stock-level,
+.inventory a,
+.chart-heading span,
+.admin-tools label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.admin-title,
+.chart-heading,
+.admin-tools {
+  justify-content: space-between;
+}
+.admin-title h1 {
+  font-weight: 820;
+  letter-spacing: -0.055em;
+  font-size: clamp(36px, 4.1vw, 58px);
+  line-height: 1.1;
+}
+.admin-title h1 span,
+.metric span svg:first-child {
+  color: var(--orange);
+}
+.admin-title p,
+.revenue-panel p {
+  font-size: 14px;
+  color: var(--muted);
+  margin-top: 6px;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.24fr 1fr;
+  gap: 16px;
+  margin: 26px 0 20px;
+}
+.metric,
+.revenue-panel,
+.admin-panel {
+  background: #fffdf8;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: 0 4px 10px #35271106;
+}
+.metric {
+  text-align: left;
+  padding: 20px 22px;
+  transition:
+    transform 0.2s,
+    border-color 0.2s,
+    box-shadow 0.2s;
+  min-width: 0;
+}
+.metric span {
+  font-size: 14px;
+  font-weight: 620;
+  gap: 8px;
+}
+.metric span svg:last-child {
+  margin-left: auto;
+  opacity: 0.65;
+}
+.metric strong {
+  display: block;
+  letter-spacing: -0.055em;
+  font-size: clamp(26px, 2.55vw, 38px);
+  line-height: 1.2;
+  margin: 13px 0 6px;
+  font-weight: 770;
+  overflow-wrap: anywhere;
+}
+.metric small {
+  font-size: 13px;
+  color: var(--muted);
+}
+.metric.done {
+  background: var(--ink);
+  color: #fffaf2;
+  border-color: var(--ink);
+}
+.metric.done small {
+  color: #d8cfc2;
+}
+.metric.done strong,
+.metric.done span svg:first-child {
+  color: #ff804c;
+}
+.metric[aria-pressed="true"],
+.metric:hover {
+  border-color: var(--orange);
+  box-shadow: 0 0 0 1px var(--orange);
+}
+.metric:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 20px #a549211c;
+}
+.revenue-panel {
+  padding: 20px 26px 15px;
+}
+.chart-heading h2 {
+  font-size: 22px;
+  font-weight: 740;
+  letter-spacing: -0.035em;
+}
+.chart-heading span {
+  color: var(--muted);
+  font-size: 14px;
+}
+.revenue-panel p {
+  margin: 1px 0;
+}
+.revenue-bars {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+  gap: 3px;
+  margin-top: 10px;
+  background: repeating-linear-gradient(
+    to top,
+    transparent 0 34px,
+    #eee8df 34px 35px
+  );
+  background-position: 0 -30px;
+}
+.bar-space {
+  height: 145px;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+}
+.revenue-bar {
+  width: min(48%, 76px);
+  background: var(--orange);
+  border-radius: 8px 8px 0 0;
+  position: relative;
+}
+.revenue-bar span {
+  position: absolute;
+  bottom: calc(100% + 5px);
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.revenue-bars time {
+  background: #fffdf8;
+  display: block;
+  height: 30px;
+  padding-top: 9px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.revenue-bars > div:is(:hover, :focus) .revenue-bar {
+  background: #bc380a;
+}
+.revenue-bars > div:is(:hover, :focus) span {
+  display: block;
+  background: #211f1d;
+  color: white;
+  padding: 5px 9px;
+  border-radius: 7px;
+  z-index: 1;
+}
+.admin-panel {
+  margin-top: 22px;
+  scroll-margin-top: calc(var(--head) + 18px);
+  overflow: hidden;
+}
+.admin-tools {
+  padding: 18px 22px;
+}
+.admin-tools > div {
+  background: #f1ece3;
+  border-radius: 14px;
+  padding: 4px;
+  display: flex;
+}
+.admin-tools button {
+  padding: 9px 18px;
+  border-radius: 11px;
+  font-size: 14px;
+  font-weight: 650;
+}
+.admin-tools button[aria-pressed="true"] {
+  background: var(--ink);
+  color: white;
+}
+.admin-tools label {
+  padding: 10px 14px;
+  border: 1px solid #dcd5ca;
+  color: var(--muted);
+  border-radius: 12px;
+  font-size: 14px;
+}
+.admin-tools input {
+  width: 220px;
+  min-width: 0;
+  outline: none;
+}
+.admin-tools label:focus-within {
+  border-color: var(--orange);
+}
+.admin-scroll {
+  overflow-x: auto;
+}
+.management table {
+  width: 100%;
+  text-align: left;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.management th,
+.management td {
+  padding: 13px 20px;
+  border-top: 1px solid #ebe5dc;
+}
+.management th {
+  background: #f8f4ec;
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.management tbody tr:hover {
+  background: #fff8ef;
+}
+.management td a {
+  font-weight: 670;
+}
+.management td a:hover {
+  text-decoration: underline;
+}
+.management select,
+.stock-level span,
+.filter-chip {
+  border-radius: 20px;
+  font-weight: 620;
+  font-size: 13px;
+  padding: 6px 10px;
+  background: #ffebcf;
+  color: #8d4506;
+  cursor: pointer;
+}
+.management select[data-status="Đã giao"] {
+  background: #ddf2e1;
+  color: #206341;
+}
+.management select[data-status="Đang giao"] {
+  background: #dceafa;
+  color: #224f87;
+}
+.management select[data-status="Đang chuẩn bị"] {
+  background: #ede6f8;
+  color: #62488b;
+}
+.management select[data-status="Đã hủy"],
+.stock-level span {
+  background: #ffe1dc;
+  color: #a32818;
+}
+.management .board-preview {
+  width: 70px;
+  border-radius: 9px;
+  flex: none;
+  font-size: 9px;
+  white-space: normal;
+}
+.stock-level b {
+  width: 22px;
+}
+.stock-level meter {
+  width: 90px;
+  height: 13px;
+}
+.stock-level meter::-webkit-meter-bar {
+  background: #ede6da;
+  border: 0;
+}
+.stock-level meter::-webkit-meter-optimum-value {
+  background: #f04e14;
+}
+.filter-chip,
+.admin-panel > p {
+  margin: 0 20px 15px;
+}
+.admin-empty {
+  padding: 40px;
+  text-align: center;
+}
+.admin-empty button {
+  text-decoration: underline;
+  font-weight: 650;
+}
+@media (max-width: 980px) {
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .metric {
+    padding: 16px;
+  }
+}
+@media (max-width: 700px) {
+  .page.management {
+    padding-top: 22px;
+  }
+  .admin-title p {
+    font-size: 12px;
+  }
+  .admin-title .btn {
+    padding: 10px 14px;
+    font-size: 13px;
+    min-height: 42px;
+  }
+  .metrics {
+    gap: 10px;
+    margin: 18px 0 14px;
+  }
+  .metric {
+    padding: 13px 11px;
+    border-radius: 15px;
+  }
+  .metric span {
+    font-size: 12px;
+    gap: 5px;
+  }
+  .metric svg {
+    width: 15px;
+    flex: none;
+  }
+  .metric strong {
+    font-size: clamp(18px, 5.45vw, 25px);
+    margin: 8px 0 3px;
+  }
+  .metric small {
+    font-size: 11px;
+  }
+  .revenue-panel {
+    padding: 15px 12px 10px;
+  }
+  .chart-heading h2 {
+    font-size: 17px;
+  }
+  .chart-heading span,
+  .revenue-panel p,
+  .revenue-bars time {
+    font-size: 11px;
+  }
+  .chart-heading span {
+    gap: 4px;
+  }
+  .revenue-bar span {
+    display: none;
+  }
+  .revenue-bars > div:first-child span {
+    left: 0;
+    transform: translateX(-12%);
+  }
+  .revenue-bars > div:last-child span {
+    left: auto;
+    right: 0;
+    transform: translateX(12%);
+  }
+  .bar-space {
+    height: 105px;
+  }
+  .revenue-bar {
+    width: 60%;
+    border-radius: 5px 5px 0 0;
+  }
+  .admin-panel {
+    margin-top: 14px;
+  }
+  .admin-tools {
+    align-items: stretch;
+    flex-direction: column;
+    padding: 13px;
+  }
+  .admin-tools button,
+  .admin-tools input {
+    flex: 1;
+  }
+  .management td,
+  .management th {
+    padding: 12px;
+  }
+  .order-grid,
+  .order-grid tbody,
+  .order-grid tr,
+  .order-grid td {
+    display: block;
+    white-space: normal;
+  }
+  .order-grid thead {
+    display: none;
+  }
+  .order-grid tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    padding: 14px;
+    align-items: center;
+    gap: 5px;
+    border-top: 1px solid var(--line);
+  }
+  .order-grid td {
+    border: none;
+    padding: 0;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+  .order-grid td:nth-child(6) {
+    grid-area: 1/2;
+    justify-self: end;
+  }
+  .order-grid td:nth-child(4) {
+    grid-area: 2/2;
+    text-align: right;
+    color: var(--muted);
+  }
+  .order-grid td:nth-child(5) {
+    grid-area: 3/2;
+    text-align: right;
+  }
+  .order-grid td:nth-child(3) {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .management select {
+    font-size: 12px;
+  }
+}

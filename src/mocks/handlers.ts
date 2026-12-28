@@ -1,3 +1,4 @@
+import { sampleOrders } from "./sampleOrders";
 import { http, delay, HttpResponse } from "msw";
 import { z } from "zod";
 import {
@@ -93,6 +94,9 @@ export const handlers = [
     } catch {
       return error("Không thể đọc đơn hàng đã lưu.", 500);
     }
-    return error("Không tìm thấy đơn hàng.", 404);
+    const sample = sampleOrders().find((o) => o.id === id);
+    return sample
+      ? HttpResponse.json(sample)
+      : error("Không tìm thấy đơn hàng.", 404);
   }),
 ];

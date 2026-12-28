@@ -1,3 +1,4 @@
+import { sampleOrders } from "./sampleOrders";
 import { http, HttpResponse } from "msw";
 import { z } from "zod";
 import { orderSchema, statusSchema, type Order } from "../lib/types";
@@ -47,12 +48,19 @@ export const accountHandlers = [
   http.get("/api/admin/orders", () => {
     if (session()?.role !== "admin") return denied();
     const orders: Order[] = [];
+    const samples = sampleOrders();
+    const byId = new Map(samples.map((o) => [o.id, o]));
     for (const key of Object.keys(localStorage)) {
       if (!key.startsWith(storageKey(""))) continue;
       const order = readOrder(key);
-      if (order) orders.push(order);
+      if (!order) continue;
+      const sample = byId.get(order.id);
+      if (sample) sample.status = order.status;
+      else orders.push(order);
     }
-    return HttpResponse.json(orders.sort((a, b) => b.id.localeCompare(a.id)));
+    return HttpResponse.json(
+      orders.sort((a, b) => b.id.localeCompare(a.id)).concat(samples),
+    );
   }),
   http.patch("/api/admin/orders/:id", async ({ params, request }) => {
     if (session()?.role !== "admin") return denied();
@@ -65,7 +73,8 @@ export const accountHandlers = [
         { status: 400 },
       );
     const key = storageKey(String(params.id));
-    const order = readOrder(key);
+    const order =
+      readOrder(key) ?? sampleOrders().find((o) => o.id === params.id);
     if (!order)
       return HttpResponse.json(
         { message: "Không tìm thấy đơn hàng." },

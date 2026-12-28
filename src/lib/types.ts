@@ -54,6 +54,7 @@ export const statusSchema = z.enum([
 export const orderSchema = z.object({
   id: z.string().regex(/^KF-\d+$/),
   status: statusSchema,
+  placedAt: z.number().optional(),
   customer: customerSchema,
   items: z.array(cartItemSchema).min(1),
   subtotal: price,
