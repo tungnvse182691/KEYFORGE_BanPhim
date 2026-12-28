@@ -2,7 +2,6 @@ import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
   ContactShadows,
-  OrbitControls,
   AdaptiveDpr,
   PerformanceMonitor,
 } from "@react-three/drei";
@@ -98,6 +97,72 @@ type SceneProps = {
   exploded?: boolean;
   view?: number;
 };
+const yawLimit = MathUtils.degToRad(36);
+const low = MathUtils.degToRad(31);
+const high = MathUtils.degToRad(69);
+function useBoardAngles(enabled: boolean, still: boolean) {
+  const canvas = useThree((s) => s.gl.domElement);
+  const invalidate = useThree((s) => s.invalidate);
+  const regress = useThree((s) => s.performance.regress);
+  const angles = useRef({ yaw: 0.29, pitch: 0.88, touched: false });
+  useEffect(() => {
+    if (!enabled) return;
+    const target = angles.current;
+    let drag:
+      | { id: number; x: number; y: number; yaw: number; pitch: number }
+      | undefined;
+    const previous = canvas.style.touchAction;
+    canvas.style.touchAction = "none";
+    function resist(value: number, min: number, max: number) {
+      const edge = MathUtils.clamp(value, min, max);
+      return still ? edge : edge + 0.045 * Math.tanh((value - edge) / 0.16);
+    }
+    function down(e: PointerEvent) {
+      if (!e.isPrimary || e.button !== 0) return;
+      canvas.setPointerCapture(e.pointerId);
+      target.touched = true;
+      drag = {
+        id: e.pointerId,
+        x: e.clientX,
+        y: e.clientY,
+        yaw: target.yaw,
+        pitch: target.pitch,
+      };
+    }
+    function move(e: PointerEvent) {
+      if (!drag || drag.id !== e.pointerId) return;
+      target.yaw = resist(
+        drag.yaw + ((e.clientX - drag.x) * 2.6) / canvas.clientWidth,
+        -yawLimit,
+        yawLimit,
+      );
+      target.pitch = resist(
+        drag.pitch + ((e.clientY - drag.y) * 1.3) / canvas.clientHeight,
+        low,
+        high,
+      );
+      regress();
+      invalidate();
+    }
+    function release(e: PointerEvent) {
+      if (drag?.id !== e.pointerId) return;
+      drag = undefined;
+      target.yaw = MathUtils.clamp(target.yaw, -yawLimit, yawLimit);
+      target.pitch = MathUtils.clamp(target.pitch, low, high);
+      invalidate();
+    }
+    canvas.addEventListener("pointerdown", down);
+    canvas.addEventListener("pointermove", move);
+    canvas.addEventListener("lostpointercapture", release);
+    return () => {
+      canvas.style.touchAction = previous;
+      canvas.removeEventListener("pointerdown", down);
+      canvas.removeEventListener("pointermove", move);
+      canvas.removeEventListener("lostpointercapture", release);
+    };
+  }, [canvas, enabled, invalidate, regress, still]);
+  return angles;
+}
 function Product({
   view = 0,
   still,
@@ -110,7 +175,8 @@ function Product({
   const ref = useRef<Group>(null!);
   const stack = useRef<Group>(null!);
   const floor = useRef<Group>(null!);
-  const touched = useRef(false);
+  const angles = useBoardAngles(mode === "studio", still);
+  const pitch = useRef(0.88);
   const open = useRef(0);
   const { width: span, depth } = layouts[config?.layout ?? "75%"];
   const front = config?.rest && config.rest !== "off" ? 3.7 : 0;
@@ -124,7 +190,7 @@ function Product({
         : 0;
   const totalDepth = depth + front + back;
   const { width, height } = useThree((s) => s.viewport);
-  const prevSpan = useRef(span);
+
   useFrame(({ clock, pointer, camera }, dt) => {
     const g = ref.current;
     const t = still ? 0 : clock.elapsedTime;
@@ -181,8 +247,18 @@ function Product({
         30 * Math.cos(elevation) * Math.cos(yaw),
       );
       camera.lookAt(0, 0, 0);
-    } else if (!touched.current) {
-      g.rotation.y = 0.29 + Math.sin(t * 0.22) * 0.16;
+    } else {
+      const target = angles.current;
+      if (!target.touched) target.yaw = 0.29 + Math.sin(t * 0.22) * 0.16;
+      const follow = still ? 1 : 1 - Math.exp(-19 * dt);
+      g.rotation.y = MathUtils.lerp(g.rotation.y, target.yaw, follow);
+      pitch.current = MathUtils.lerp(pitch.current, target.pitch, follow);
+      camera.position.set(
+        0,
+        48 * Math.sin(pitch.current),
+        48 * Math.cos(pitch.current),
+      );
+      camera.lookAt(0, 0, 0);
     }
     const layers = stack.current.children;
     // The stack is ordered from the case to the keycaps. Open from the top down.
@@ -197,10 +273,6 @@ function Product({
       layers[i].position.y = rise;
     }
     stack.current.position.z = (back - front) / 2;
-    stack.current.scale.x = still
-      ? 1
-      : MathUtils.lerp((stack.current.scale.x * prevSpan.current) / span, 1, k);
-    prevSpan.current = span;
     stack.current.position.y = -rise / 2;
     floor.current.position.y = -rise / 2 - 1.065;
     const elevation = Math.atan2(
@@ -208,23 +280,22 @@ function Product({
       Math.hypot(camera.position.x, camera.position.z),
     );
     const yaw = g.rotation.y - Math.atan2(camera.position.x, camera.position.z);
-    const visibleSpan = span * stack.current.scale.x;
+
     const projectedDepth =
-      visibleSpan * Math.abs(Math.sin(yaw)) +
-      totalDepth * Math.abs(Math.cos(yaw));
+      span * Math.abs(Math.sin(yaw)) + totalDepth * Math.abs(Math.cos(yaw));
     const projectedHeight =
       projectedDepth * Math.sin(elevation) +
       (rise + 2.55) * Math.cos(elevation);
     g.scale.setScalar(
       Math.min(
         width /
-          (volume === undefined
+          (scroll
             ? span + 3.1
             : Math.max(
-                visibleSpan + 2.5 + (24 - visibleSpan) * 0.35,
-                visibleSpan * Math.abs(Math.cos(yaw)) +
-                  totalDepth * Math.abs(Math.sin(yaw)) +
-                  1.2,
+                span * 1.15,
+                (span * Math.abs(Math.cos(yaw)) +
+                  totalDepth * Math.abs(Math.sin(yaw))) *
+                  1.1,
               )),
         height / (projectedHeight + 1.95),
       ),
@@ -232,21 +303,6 @@ function Product({
   }, -0.5);
   return (
     <>
-      {mode === "studio" && (
-        <OrbitControls
-          enablePan={false}
-          enableZoom={false}
-          enableDamping={!still}
-          regress
-          dampingFactor={0.17}
-          minPolarAngle={0.13}
-          maxPolarAngle={1.16}
-          rotateSpeed={0.63}
-          onStart={() => {
-            touched.current = true;
-          }}
-        />
-      )}
       <group
         ref={ref}
         rotation={[0, mode === "hero" ? 0.48 : mode === "login" ? 0.36 : 0, 0]}
@@ -341,7 +397,12 @@ export default function Scene(props: SceneProps) {
         <Canvas
           shadows={studio}
           orthographic
-          camera={{ position: [0, 22, 18], zoom: 35, near: 0.1, far: 200 }}
+          camera={{
+            position: studio ? [0, 37, 30] : [0, 22, 18],
+            zoom: studio ? 42 : 35,
+            near: 0.1,
+            far: 200,
+          }}
           dpr={props.mode === "login" ? Math.min(dpr, 1.5) : dpr}
           performance={{ min: 1 / dpr }}
           frameloop={!visible ? "never" : still ? "demand" : "always"}

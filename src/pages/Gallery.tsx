@@ -134,10 +134,9 @@ export function Gallery({ product }: { product: Product }) {
         onTouchEndCapture={(e) => {
           const origin = start.current;
           start.current = null;
-          if (!origin) return;
+          if (showing || !origin) return;
           const t = e.changedTouches[0],
             dx = t.clientX - origin.x;
-          // Reserve long horizontal swipes for navigation and shorter drags for rotation.
           if (
             showing &&
             (Math.abs(dx) < e.currentTarget.clientWidth * 0.32 ||
