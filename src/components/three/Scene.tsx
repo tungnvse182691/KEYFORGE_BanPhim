@@ -97,9 +97,9 @@ type SceneProps = {
   exploded?: boolean;
   view?: number;
 };
-const yawLimit = MathUtils.degToRad(36);
-const low = MathUtils.degToRad(31);
-const high = MathUtils.degToRad(69);
+const yawLimit = MathUtils.degToRad(80);
+const low = MathUtils.degToRad(18);
+const high = MathUtils.degToRad(76);
 function useBoardAngles(enabled: boolean, still: boolean) {
   const canvas = useThree((s) => s.gl.domElement);
   const invalidate = useThree((s) => s.invalidate);
@@ -132,12 +132,12 @@ function useBoardAngles(enabled: boolean, still: boolean) {
     function move(e: PointerEvent) {
       if (!drag || drag.id !== e.pointerId) return;
       target.yaw = resist(
-        drag.yaw + ((e.clientX - drag.x) * 2.6) / canvas.clientWidth,
+        drag.yaw + ((e.clientX - drag.x) * 3.8) / canvas.clientWidth,
         -yawLimit,
         yawLimit,
       );
       target.pitch = resist(
-        drag.pitch + ((e.clientY - drag.y) * 1.3) / canvas.clientHeight,
+        drag.pitch + ((e.clientY - drag.y) * 1.65) / canvas.clientHeight,
         low,
         high,
       );
@@ -252,7 +252,16 @@ function Product({
       if (!target.touched) target.yaw = 0.29 + Math.sin(t * 0.22) * 0.16;
       const follow = still ? 1 : 1 - Math.exp(-19 * dt);
       g.rotation.y = MathUtils.lerp(g.rotation.y, target.yaw, follow);
-      pitch.current = MathUtils.lerp(pitch.current, target.pitch, follow);
+      // Hạ góc nhìn dần khi xoay sang hông để giữ rõ cạnh vỏ.
+      const side = MathUtils.smoothstep(
+        Math.abs(g.rotation.y),
+        MathUtils.degToRad(45),
+        yawLimit,
+      );
+      const elevationLimit = MathUtils.lerp(high, MathUtils.degToRad(32), side);
+      const elevationTarget =
+        low + ((target.pitch - low) * (elevationLimit - low)) / (high - low);
+      pitch.current = MathUtils.lerp(pitch.current, elevationTarget, follow);
       camera.position.set(
         0,
         48 * Math.sin(pitch.current),
