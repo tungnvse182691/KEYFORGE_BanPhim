@@ -227,9 +227,7 @@
   gap: 6%;
   align-items: start;
 }
-.board-detail .board-preview {
-  aspect-ratio: 1.05;
-}
+
 .board-info {
   font-size: 15px;
 }
@@ -260,13 +258,13 @@
 .board-info dd {
   font-weight: 600;
 }
-.board-info ul {
+.product-notes ul {
   list-style: disc;
   padding-left: 18px;
   margin: 20px 0;
   line-height: 1.8;
 }
-.board-info li::marker {
+.product-notes li::marker {
   color: #e85d1f;
 }
 .board-controls {
@@ -302,9 +300,7 @@
     grid-template-columns: 1fr;
     gap: 26px;
   }
-  .board-detail .board-preview {
-    aspect-ratio: 1.45;
-  }
+
   .catalog-search {
     width: 40%;
   }
@@ -426,5 +422,104 @@
 @media (max-width: 760px) {
   .keyboard-photos > div {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.gallery,
+.board-info,
+.product-notes > div {
+  min-width: 0;
+}
+.gallery-main,
+.gallery-strip button {
+  aspect-ratio: 4/3;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #e9ddcb;
+  border-radius: 18px;
+  position: relative;
+}
+.gallery-main {
+  touch-action: pan-y pinch-zoom;
+}
+.gallery img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.gallery-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(6px, 1vw, 14px);
+  margin: 14px 0;
+}
+.gallery-strip button {
+  border-radius: 12px;
+  border: 3px solid transparent;
+  background-clip: padding-box;
+  font-size: 13px;
+}
+.gallery-strip button[aria-pressed="true"] {
+  border-color: #f04e14;
+}
+.gallery-strip button:hover {
+  border-color: #b43f13;
+}
+.gallery p,
+.product-notes small {
+  display: block;
+  font-size: 13px;
+  color: #63594e;
+  line-height: 1.6;
+}
+.product-notes {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 32px 6%;
+  border-top: 1px solid #14121033;
+  margin-top: 44px;
+  padding-top: 36px;
+}
+.product-notes h2 {
+  font-weight: 750;
+  letter-spacing: -0.035em;
+  font-size: clamp(23px, 2vw, 30px);
+  margin-bottom: 16px;
+}
+.product-notes p {
+  margin-bottom: 18px;
+  line-height: 1.75;
+}
+.product-notes p + h2 {
+  margin-top: 28px;
+}
+.product-notes table {
+  width: 100%;
+  font-size: 15px;
+  margin-bottom: 15px;
+  text-align: left;
+}
+.product-notes tr {
+  border-bottom: 1px solid #14121022;
+}
+.product-notes th,
+.product-notes td {
+  padding: 11px 0;
+}
+.product-notes th {
+  width: 43%;
+  font-weight: 550;
+  color: #60594f;
+  padding-right: 10px;
+}
+@media (max-width: 850px) {
+  .product-notes {
+    grid-template-columns: 1fr;
+  }
+  .board-detail {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

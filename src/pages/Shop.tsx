@@ -18,35 +18,8 @@ import { KeyboardPhotos } from "../components/ui/KeyboardPhotos";
 import { Loading, Failure } from "../components/ui/Feedback";
 import "./shop.css";
 
-const photoIds: Record<string, string> = {
-  nhom: "18382824",
-  soi: "18102385",
-  reu: "14008190",
-  dao: "3829226",
-  bien: "18382823",
-  than: "18382829",
-  cat: "10988699",
-  gach: "34877292",
-};
-function Preview({ product }: { product: Product }) {
-  const id = photoIds[product.id];
-  const [failed, setFailed] = useState<string>();
-  return (
-    <div className="board-preview">
-      {id && failed !== id ? (
-        <img
-          loading="lazy"
-          decoding="async"
-          src={`https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=800`}
-          alt={`Ảnh minh họa thực tế cho bàn phím cơ ${product.name}`}
-          onError={() => setFailed(id)}
-        />
-      ) : (
-        <strong>{product.name}</strong>
-      )}
-    </div>
-  );
-}
+import { Gallery, Preview } from "./Gallery";
+import { ProductNotes } from "./ProductNotes";
 function Rating({ product }: { product: Product }) {
   return (
     <span className="board-rating">
@@ -261,72 +234,68 @@ function Detail({ product }: { product: Product }) {
   const [selected, setQuantity] = useState(1);
   const quantity = Math.max(0, Math.min(selected, available));
   return (
-    <div className="board-detail">
-      <div>
-        <Preview product={product} />
-        <p className="mt-3 text-center text-sm">Ảnh minh họa thực tế</p>
-      </div>
-      <div className="board-info">
-        <Rating product={product} />
-        <h1 className="page-title">{product.name}</h1>
-        <strong>{money(product.price)}</strong>
-        <p>{product.description}</p>
-        <dl>
-          {Object.entries({
-            Layout: product.layout,
-            Switch: product.switch,
-            "Màu vỏ": product.caseColor,
-            "Màu keycap": product.keycapColor,
-          }).map(([label, value]) => (
-            <div key={label}>
-              <dt>{label}</dt>
-              <dd>{value}</dd>
+    <>
+      <div className="board-detail">
+        <Gallery product={product} />
+        <div className="board-info">
+          <Rating product={product} />
+          <h1 className="page-title">{product.name}</h1>
+          <strong>{money(product.price)}</strong>
+          <p>{product.description}</p>
+          <dl>
+            {Object.entries({
+              "Bố cục": product.layout,
+              "Loại switch": product.switch,
+              "Màu vỏ": product.caseColor,
+              "Màu keycap": product.keycapColor,
+            }).map(([label, value]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+
+          <span>
+            {!product.stock
+              ? "Hết hàng"
+              : available <= 0
+                ? "Đã thêm số lượng tối đa vào giỏ"
+                : `Có thể thêm ${available} sản phẩm`}
+          </span>
+          <div className="board-controls">
+            <div>
+              <button
+                aria-label="Giảm số lượng"
+                disabled={quantity <= 1}
+                onClick={() => setQuantity(quantity - 1)}
+              >
+                <Minus size={16} />
+              </button>
+              <output aria-label="Số lượng">{quantity}</output>
+              <button
+                aria-label="Tăng số lượng"
+                disabled={quantity >= available}
+                onClick={() => setQuantity(quantity + 1)}
+              >
+                <Plus size={16} />
+              </button>
             </div>
-          ))}
-        </dl>
-        <ul>
-          {product.features.map((item) => (
-            <li key={item}>{item}</li>
-          ))}
-        </ul>
-        <span>
-          {!product.stock
-            ? "Hết hàng"
-            : available <= 0
-              ? "Đã thêm số lượng tối đa vào giỏ"
-              : `Có thể thêm ${available} sản phẩm`}
-        </span>
-        <div className="board-controls">
-          <div>
             <button
-              aria-label="Giảm số lượng"
-              disabled={quantity <= 1}
-              onClick={() => setQuantity(quantity - 1)}
+              className="btn"
+              disabled={available <= 0}
+              onClick={() => add(product, quantity)}
             >
-              <Minus size={16} />
-            </button>
-            <output aria-label="Số lượng">{quantity}</output>
-            <button
-              aria-label="Tăng số lượng"
-              disabled={quantity >= available}
-              onClick={() => setQuantity(quantity + 1)}
-            >
-              <Plus size={16} />
+              <ShoppingBag size={17} />
+              Thêm vào giỏ
             </button>
           </div>
-          <button
-            className="btn"
-            disabled={available <= 0}
-            onClick={() => add(product, quantity)}
-          >
-            <ShoppingBag size={17} />
-            Thêm vào giỏ
-          </button>
+          <Link className="btn secondary" to={`/studio?product=${product.id}`}>
+            Tự cấu hình bản của bạn <ArrowUpRight size={18} />
+          </Link>
         </div>
-        <Link className="btn secondary" to={`/studio?product=${product.id}`}>
-          Tự cấu hình bản của bạn <ArrowUpRight size={18} />
-        </Link>
       </div>
-    </div>
+      <ProductNotes product={product} />
+    </>
   );
 }
