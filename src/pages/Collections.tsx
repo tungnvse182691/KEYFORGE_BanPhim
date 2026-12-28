@@ -10,6 +10,7 @@ import {
 import { money } from "../lib/types";
 import { ProductCard } from "./Shop";
 import { Keyboard } from "../components/ui/Keyboard";
+import { KeyboardPhotos } from "../components/ui/KeyboardPhotos";
 import { Failure, Loading } from "../components/ui/Feedback";
 
 export function Collections() {
@@ -35,6 +36,7 @@ export function Collections() {
       ) : (
         <p>Chưa có sản phẩm nổi bật.</p>
       )}
+      <KeyboardPhotos />
       <div className="collection-head mt-20">
         <h2>Cấu hình mẫu</h2>
         <Link to="/studio">

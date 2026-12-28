@@ -2,7 +2,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { orderSchema, presetSchema, productSchema, type Order } from "./types";
 
-async function request<T>(
+export async function request<T>(
   path: string,
   schema: z.ZodType<T>,
   options?: RequestInit,

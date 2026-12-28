@@ -14,6 +14,7 @@ import { useProducts, useProduct } from "../lib/api";
 import { money, type Product } from "../lib/types";
 import { remaining, useCart } from "../store/cart";
 import { Keyboard } from "../components/ui/Keyboard";
+import { KeyboardPhotos } from "../components/ui/KeyboardPhotos";
 import { Loading, Failure } from "../components/ui/Feedback";
 import "./shop.css";
 
@@ -216,6 +217,7 @@ export function Shop() {
           )}
         </div>
       )}
+      {!!products?.length && <KeyboardPhotos />}
     </main>
   );
 }
@@ -234,6 +236,7 @@ export function ProductDetail() {
       ) : (
         <Loading variant="detail" />
       )}
+      {data && !error && <KeyboardPhotos />}
     </main>
   );
 }

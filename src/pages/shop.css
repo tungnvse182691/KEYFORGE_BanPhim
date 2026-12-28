@@ -374,3 +374,38 @@
     font-size: 16px;
   }
 }
+.keyboard-photos {
+  margin-top: clamp(44px, 6vw, 80px);
+}
+.keyboard-photos h2 {
+  font-size: clamp(26px, 3vw, 40px);
+  font-weight: 650;
+  letter-spacing: -0.04em;
+}
+.keyboard-photos p {
+  margin: 6px 0 20px;
+  color: #665e55;
+  font-size: 14px;
+}
+.keyboard-photos > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21%), 1fr));
+  gap: clamp(12px, 1.5vw, 24px);
+}
+.keyboard-photos img {
+  width: 100%;
+  height: auto;
+  border-radius: 16px;
+  background: #eee8dd;
+}
+.keyboard-photos figcaption {
+  position: static;
+  margin-top: 9px;
+  text-align: left;
+  font-size: 15px;
+}
+@media (max-width: 760px) {
+  .keyboard-photos > div {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

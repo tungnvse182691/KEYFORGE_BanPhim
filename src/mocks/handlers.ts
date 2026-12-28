@@ -10,8 +10,7 @@ import {
 import { products, presets } from "./data";
 
 import { studioFromId, studioDescription } from "../lib/studio";
-const orders = new Map<string, Order>();
-const storageKey = (id: string) => "keyforge:order:" + id;
+import { accountHandlers, storageKey } from "./account";
 const wait = () => delay(300 + Math.floor(Math.random() * 401));
 const error = (message: string, status = 400) =>
   HttpResponse.json({ message }, { status });
@@ -26,6 +25,7 @@ const inputSchema = orderSchema.pick({ customer: true }).extend({
 });
 
 export const handlers = [
+  ...accountHandlers,
   http.get("/api/products", async () => {
     await wait();
     return HttpResponse.json(products);
@@ -78,20 +78,16 @@ export const handlers = [
     } catch {
       return error("Không thể lưu đơn hàng trên thiết bị này.", 503);
     }
-    orders.set(id, order);
     return HttpResponse.json(order, { status: 201 });
   }),
   http.get("/api/orders/:id", async ({ params }) => {
     await wait();
     const id = String(params.id);
-    const cached = orders.get(id);
-    if (cached) return HttpResponse.json(cached);
     try {
       const result = orderSchema.safeParse(
         JSON.parse(localStorage.getItem(storageKey(id)) ?? "null"),
       );
       if (result.success && result.data.id === id) {
-        orders.set(id, result.data);
         return HttpResponse.json(result.data);
       }
     } catch {

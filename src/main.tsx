@@ -14,7 +14,9 @@ import {
   Route,
   useLocation,
 } from "react-router-dom";
-import { ShoppingBag, Menu, X, ArrowLeft } from "lucide-react";
+import { ShoppingBag, Menu, X, ArrowLeft, UserRound } from "lucide-react";
+import { useSession } from "./lib/auth";
+import { Login, Admin } from "./pages/Account";
 import "@fontsource-variable/inter";
 import "./style.css";
 const Home = lazy(() => import("./pages/Home"));
@@ -26,8 +28,17 @@ const pages: Record<string, string> = {
   "/shop": "Cửa hàng",
   "/studio": "Studio",
   "/cart": "Giỏ hàng",
+  "/login": "Đăng nhập",
+  "/admin": "Quản trị",
 };
 function App() {
+  const { data: user } = useSession();
+  const account = user?.role === "admin" ? "/admin" : "/login";
+  const accountLabel = user
+    ? user.role === "admin"
+      ? "Quản trị"
+      : "Tài khoản"
+    : "Đăng nhập";
   const [open, toggle] = useState(false);
   const { pathname } = useLocation();
   const trigger = useRef<HTMLButtonElement>(null);
@@ -104,7 +115,15 @@ function App() {
                 </NavLink>
               ))}
           </nav>
-          <div className="flex items-center gap-5">
+          <div className="flex items-center gap-1 md:gap-3">
+            <Link
+              to={account}
+              aria-label={accountLabel}
+              className="flex min-h-11 min-w-11 items-center justify-center gap-2 text-sm font-semibold"
+            >
+              <UserRound size={21} />
+              <span className="hidden lg:inline">{accountLabel}</span>
+            </Link>
             <button
               className="cart flex items-center gap-2"
               aria-current={pathname === "/cart" ? "page" : undefined}
@@ -140,6 +159,8 @@ function App() {
           }
         >
           <Routes>
+            <Route path="/login" element={<Login />} />
+            <Route path="/admin" element={<Admin />} />
             <Route path="/shop" element={<Shop />} />
             <Route path="/shop/:id" element={<ProductDetail />} />
             <Route path="/studio" element={<Studio />} />
@@ -174,15 +195,21 @@ function App() {
         </Suspense>
         <footer>
           <div>
-            <b>KEYFORGE</b>
+            <Link to="/" className="inline-flex items-center gap-1">
+              <img src="/k.svg" width="28" height="28" alt="" />
+              <b>KEYFORGE</b>
+            </Link>
             <p>Khám phá bàn phím cơ và tự phối màu cho từng bộ phím.</p>
           </div>
           <div className="foot-links">
-            {Object.entries(pages).map(([url, label]) => (
-              <Link key={url} to={url}>
-                {label}
-              </Link>
-            ))}
+            {Object.entries(pages)
+              .slice(0, 4)
+              .map(([url, label]) => (
+                <Link key={url} to={url}>
+                  {label}
+                </Link>
+              ))}
+            <Link to={account}>{accountLabel}</Link>
           </div>
           <p>Dữ liệu sản phẩm là dữ liệu mẫu phục vụ bản dựng thử</p>
         </footer>
@@ -194,8 +221,7 @@ const client = new QueryClient({
   defaultOptions: { queries: { retry: false, staleTime: 60000 } },
 });
 async function start() {
-  const mock = import.meta.env.VITE_MOCK;
-  if (mock === "true" || (import.meta.env.DEV && mock !== "false")) {
+  if (__KEYFORGE_MOCK__) {
     const { worker } = await import("./mocks/browser");
     await worker.start();
   }

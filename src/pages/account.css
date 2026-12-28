@@ -1,0 +1,118 @@
+.access {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7%;
+  align-items: center;
+}
+.access-art {
+  border-radius: 26px;
+  overflow: hidden;
+  background: #e6ded2;
+}
+.access-art img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+.access form {
+  width: min(100%, 430px);
+  margin: auto;
+}
+.access label {
+  display: block;
+  margin: 20px 0 7px;
+  font-size: 14px;
+  font-weight: 650;
+}
+.access input,
+.management input,
+.management select {
+  border: 1px solid #14121044;
+  border-radius: 12px;
+  padding: 13px 16px;
+  background: #fffaf3;
+  min-width: 0;
+}
+.access input {
+  width: 100%;
+  padding-right: 48px;
+}
+.access p {
+  margin-top: 14px;
+  line-height: 1.8;
+}
+.access [role="alert"],
+.management [role="alert"] {
+  color: #a32f0b;
+}
+.management h1 {
+  margin: 0;
+}
+.management dl {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin: 32px 0;
+  gap: 12px;
+}
+.management dl div {
+  background: #eae3d8;
+  border-radius: 18px;
+  padding: clamp(14px, 2vw, 28px);
+}
+.management dt {
+  font-size: 14px;
+  color: #534d45;
+}
+.management dd {
+  font-weight: 750;
+  letter-spacing: -0.04em;
+  font-size: clamp(20px, 2vw, 34px);
+  overflow-wrap: anywhere;
+}
+.manage-row {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr 180px;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 0;
+  border-top: 1px solid #14121030;
+  overflow-wrap: anywhere;
+}
+.manage-row a {
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (max-width: 800px) {
+  .access {
+    display: block;
+  }
+  .access-art {
+    display: none;
+  }
+  .management dl,
+  .manage-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .management input {
+    width: 100%;
+  }
+  .manage-row {
+    font-size: 14px;
+  }
+  .management select {
+    padding: 12px 5px;
+  }
+}
+@media (max-width: 360px) {
+  .bar .brand {
+    font-size: 16px;
+    gap: 3px;
+  }
+  .bar .brand svg {
+    width: 22px;
+  }
+  .bar .cart {
+    gap: 2px;
+  }
+}

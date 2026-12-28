@@ -44,9 +44,16 @@ export const cartItemSchema = z.object({
   quantity: z.int().positive(),
   configuration: z.string().trim().min(1).max(500).optional(),
 });
+export const statusSchema = z.enum([
+  "Đã nhận đơn",
+  "Đang chuẩn bị",
+  "Đang giao",
+  "Đã giao",
+  "Đã hủy",
+]);
 export const orderSchema = z.object({
   id: z.string().regex(/^KF-\d+$/),
-  status: z.literal("Đã nhận đơn"),
+  status: statusSchema,
   customer: customerSchema,
   items: z.array(cartItemSchema).min(1),
   subtotal: price,
