@@ -1,10 +1,6 @@
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import {
-  ContactShadows,
-  AdaptiveDpr,
-  PerformanceMonitor,
-} from "@react-three/drei";
+import { AdaptiveDpr, PerformanceMonitor } from "@react-three/drei";
 import {
   EffectComposer,
   Bloom,
@@ -95,14 +91,27 @@ type SceneProps = {
   progress?: { current: number };
   volume?: number;
   exploded?: boolean;
-  view?: number;
+  view?: { index: number };
 };
 const pole = Math.PI / 2 - 0.001;
-function useBoardAngles(enabled: boolean) {
+function useBoardAngles(
+  enabled: boolean,
+  hero: boolean,
+  view: SceneProps["view"],
+) {
   const canvas = useThree((s) => s.gl.domElement);
   const invalidate = useThree((s) => s.invalidate);
   const regress = useThree((s) => s.performance.regress);
   const angles = useRef({ yaw: 0.29, pitch: 0.88, touched: false });
+  useEffect(() => {
+    if (!hero || !view) return;
+    const target = angles.current;
+    const delta = [0.48, 0, -0.48][view.index] - target.yaw;
+    target.yaw += Math.atan2(Math.sin(delta), Math.cos(delta));
+    target.pitch = view.index === 1 ? pole : 0.88;
+    target.touched = true;
+    invalidate();
+  }, [hero, view, invalidate]);
   useEffect(() => {
     if (!enabled) return;
     const target = angles.current;
@@ -110,7 +119,7 @@ function useBoardAngles(enabled: boolean) {
       | { id: number; x: number; y: number; yaw: number; pitch: number }
       | undefined;
     const previous = canvas.style.touchAction;
-    canvas.style.touchAction = "none";
+    canvas.style.touchAction = hero ? "pan-y" : "none";
     function down(e: PointerEvent) {
       if (!e.isPrimary || e.button !== 0) return;
       canvas.setPointerCapture(e.pointerId);
@@ -148,11 +157,11 @@ function useBoardAngles(enabled: boolean) {
       canvas.removeEventListener("pointermove", move);
       canvas.removeEventListener("lostpointercapture", release);
     };
-  }, [canvas, enabled, invalidate, regress]);
+  }, [canvas, enabled, hero, invalidate, regress]);
   return angles;
 }
 function Product({
-  view = 0,
+  view,
   still,
   mode = "hero",
   config,
@@ -163,7 +172,11 @@ function Product({
   const ref = useRef<Group>(null!);
   const stack = useRef<Group>(null!);
   const floor = useRef<Group>(null!);
-  const angles = useBoardAngles(mode === "studio");
+  const angles = useBoardAngles(
+    mode === "studio" || mode === "hero",
+    mode === "hero",
+    view,
+  );
   const pitch = useRef(0.88);
   const open = useRef(0);
   const { width: span, depth } = layouts[config?.layout ?? "75%"];
@@ -200,24 +213,6 @@ function Product({
       floor.current.position.y = -1.53;
       return;
     }
-    if (mode === "hero") {
-      g.position.y = width * (0.035 + Math.sin(t * 1.35) * 0.004);
-      g.rotation.order = "YXZ";
-      g.rotation.y = MathUtils.lerp(
-        g.rotation.y,
-        [0.48, 0, -0.48][view] +
-          (still ? 0 : pointer.x * 0.064 + Math.sin(t * 0.65) * 0.018),
-        k,
-      );
-      g.rotation.x = MathUtils.lerp(
-        g.rotation.x,
-        (view === 1 ? 0.64 : 0) + (still ? 0 : pointer.y * 0.045),
-        k,
-      );
-      g.scale.setScalar(width / 19.9);
-      floor.current.position.y = -width * (view === 1 ? 0.175 : 0.082);
-      return;
-    }
     const p = still ? 0.78 : (progress?.current ?? 0);
     const scroll = mode === "scroll";
     const close = 1 - MathUtils.smoothstep(p, 0.835, 0.975);
@@ -237,8 +232,12 @@ function Product({
       camera.lookAt(0, 0, 0);
     } else {
       const target = angles.current;
-      if (!target.touched) target.yaw = 0.29 + Math.sin(t * 0.22) * 0.16;
-      const follow = still ? 1 : 1 - Math.exp(-19 * dt);
+      if (!target.touched)
+        target.yaw =
+          (mode === "hero" ? 0.48 : 0.29) + Math.sin(t * 0.22) * 0.16;
+      const follow = still
+        ? 1
+        : 1 - Math.exp(-(mode === "hero" ? 11 : 19) * dt);
       g.rotation.y = MathUtils.lerp(g.rotation.y, target.yaw, follow);
       pitch.current = MathUtils.lerp(pitch.current, target.pitch, follow);
       floor.current.visible = pitch.current > 0;
@@ -298,24 +297,10 @@ function Product({
       >
         <Keyboard3D volume={volume} stack={stack} config={config} />
         {mode === "login" && <StageKeys still={still} />}
-        {mode !== "hero" && (
-          <group ref={floor}>
-            <CaseShadow width={span} depth={totalDepth} />
-          </group>
-        )}
-      </group>
-      {mode === "hero" && (
         <group ref={floor}>
-          <ContactShadows
-            scale={width * 1.15}
-            blur={2.05}
-            opacity={0.45}
-            far={width * 0.26}
-            resolution={512}
-            color="#493322"
-          />
+          <CaseShadow width={span} depth={totalDepth} />
         </group>
-      )}
+      </group>
     </>
   );
 }
@@ -340,13 +325,15 @@ export default function Scene(props: SceneProps) {
     still = useMedia("(prefers-reduced-motion: reduce)");
   const coarse = useMedia("(pointer: coarse)");
   const [slow, setSlow] = useState(() => navigator.hardwareConcurrency <= 4);
-  const dpr = slow
-    ? 1
-    : MathUtils.clamp(
-        window.devicePixelRatio,
-        wide && !coarse ? 1.25 : 1,
-        1.75,
-      );
+  const hero = props.mode === "hero";
+  const dpr =
+    slow || (hero && (!wide || coarse))
+      ? 1
+      : MathUtils.clamp(
+          window.devicePixelRatio,
+          wide && !coarse ? 1.25 : 1,
+          1.75,
+        );
   const studio = props.mode === "studio";
   const desk = useMemo(() => {
     if (!studio) return undefined;
@@ -387,8 +374,8 @@ export default function Scene(props: SceneProps) {
           shadows={studio}
           orthographic
           camera={{
-            position: studio ? [0, 37, 30] : [0, 22, 18],
-            zoom: studio ? 42 : 35,
+            position: studio || hero ? [0, 37, 30] : [0, 22, 18],
+            zoom: studio || hero ? 42 : 35,
             near: 0.1,
             far: 200,
           }}
@@ -400,7 +387,7 @@ export default function Scene(props: SceneProps) {
             gl.toneMapping = ACESFilmicToneMapping;
             gl.toneMappingExposure = 0.98;
           }}
-          gl={{ alpha: true, antialias: true }}
+          gl={{ alpha: true, antialias: !hero || wide }}
         >
           <hemisphereLight intensity={0.34} groundColor="#bcafa0" />
           <directionalLight
@@ -422,7 +409,7 @@ export default function Scene(props: SceneProps) {
             intensity={0.54}
             color="#e4eeff"
           />
-          {studio && (
+          {(studio || hero) && (
             <directionalLight
               position={[3, -10, -5]}
               intensity={1.8}
@@ -442,7 +429,7 @@ export default function Scene(props: SceneProps) {
             <PerformanceMonitor onDecline={() => setSlow(true)} />
           )}
           {slow ? <CappedDpr /> : <AdaptiveDpr />}
-          {wide && !coarse && !slow && (
+          {!hero && wide && !coarse && !slow && (
             <EffectComposer multisampling={2}>
               <Bloom intensity={0.08} luminanceThreshold={1.02} />
               <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
