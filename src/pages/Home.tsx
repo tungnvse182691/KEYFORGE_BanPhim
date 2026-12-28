@@ -1,4 +1,4 @@
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import "./orbit.css";
 import { Link } from "react-router-dom";
 import { ArrowUpRight } from "lucide-react";
@@ -39,15 +39,41 @@ function subscribe(update: () => void) {
   motion.addEventListener("change", update);
   return () => motion.removeEventListener("change", update);
 }
-function orbitUrl(n: number) {
-  return "/orbit/" + String(n).padStart(3, "0") + ".webp";
+const models = [
+  { name: "Nhôm kem cam", folder: "", color: "#ed5c1d" },
+  { name: "Biển xanh", folder: "bien/", color: "#457999" },
+  { name: "Gạch đỏ", folder: "gach/", color: "#ac5141" },
+];
+const center = 24;
+function orbitUrl(model: number, n: number) {
+  return (
+    "/orbit/" + models[model].folder + String(n).padStart(3, "0") + ".webp"
+  );
 }
 function Orbit() {
   const reduced = useSyncExternalStore(subscribe, () => motion.matches);
   const ref = useRef<HTMLElement>(null);
-  useEffect(() => {
-    if (reduced) return;
-    const el = ref.current!;
+  const [model, setModel] = useState(0);
+  const desired = useRef(0);
+  const touched = useRef(false);
+  const resetView = useRef(() => {});
+  async function select(index: number) {
+    touched.current = true;
+    desired.current = index;
+    if (index === model) {
+      resetView.current();
+      return;
+    }
+    const poster = ref.current!.querySelectorAll("img")[index];
+    try {
+      await poster.decode();
+    } catch {
+      return;
+    }
+    if (desired.current === index) setModel(index);
+  }
+  useLayoutEffect(() => {
+    const el = ref.current!.querySelector<HTMLElement>(".orbit-stage")!;
     const canvas = el.querySelector("canvas")!;
     const ctx = canvas.getContext("2d", {
       alpha: false,
@@ -62,17 +88,32 @@ function Orbit() {
     canvas.height = (width * 3) / 4;
     const frames = new Map<number, ImageBitmap>();
     const queue = Array.from({ length: 49 }, (_, i) => i).sort(
-      (a, b) => Math.abs(a - 15) - Math.abs(b - 15),
+      (a, b) => Math.abs(a - center) - Math.abs(b - center),
     );
-    let pos = 15,
-      shown = 15,
+    let pos = center,
+      shown = center,
       velocity = 0,
       lastX = 0,
       lastTime = 0,
       pointer = -1,
       raf = 0,
       closed = false;
+    const controller = new AbortController();
     let prev = performance.now();
+    let timer: number | undefined;
+    function idle() {
+      if (touched.current || closed) return;
+      pos = center + 1.1 * Math.sin((performance.now() - start) / 1700);
+      schedule();
+      timer = window.setTimeout(idle, 150);
+    }
+    const start = prev + 3000;
+    if (!reduced && !touched.current) timer = window.setTimeout(idle, 3000);
+    resetView.current = () => {
+      pos = center;
+      velocity = 0;
+      schedule();
+    };
     function schedule() {
       if (!raf && !closed) raf = requestAnimationFrame(tick);
     }
@@ -80,7 +121,9 @@ function Orbit() {
       while (!closed && queue.length) {
         const i = queue.shift()!;
         try {
-          const response = await fetch(orbitUrl(i));
+          const response = await fetch(orbitUrl(model, i), {
+            signal: controller.signal,
+          });
           if (!response.ok || closed) continue;
           const bitmap = await createImageBitmap(await response.blob(), {
             resizeWidth: width,
@@ -119,6 +162,7 @@ function Orbit() {
     }
     function down(e: PointerEvent) {
       if (!e.isPrimary || e.button !== 0) return;
+      touched.current = true;
       pointer = e.pointerId;
       el.setPointerCapture(pointer);
       velocity = 0;
@@ -151,6 +195,8 @@ function Orbit() {
     el.addEventListener("pointercancel", up);
     return () => {
       closed = true;
+      clearTimeout(timer);
+      controller.abort();
       cancelAnimationFrame(raf);
       el.removeEventListener("pointerdown", down);
       el.removeEventListener("pointermove", move);
@@ -158,17 +204,48 @@ function Orbit() {
       el.removeEventListener("pointercancel", up);
       frames.forEach((frame) => frame.close());
     };
-  }, [reduced]);
+  }, [reduced, model]);
   return (
     <figure ref={ref} className="orbit">
-      <img
-        draggable={false}
-        src={orbitUrl(15)}
-        fetchPriority="high"
-        alt="Bàn phím KEYFORGE màu kem với phím nhấn cam"
-      />
-      {!reduced && <canvas aria-hidden="true" />}
-      {!reduced && <figcaption>↔　Kéo để xoay</figcaption>}
+      <div className="orbit-stage">
+        {models.map((item, i) => (
+          <img
+            key={item.name}
+            draggable={false}
+            hidden={i !== model}
+            src={orbitUrl(i, center)}
+            fetchPriority={i === model ? "high" : "low"}
+            alt={"Bàn phím KEYFORGE 75 " + item.name}
+          />
+        ))}
+        <canvas aria-hidden="true" />
+      </div>
+      <figcaption>
+        {!reduced && <span>↔　Kéo để xoay</span>}
+        <div className="orbit-options">
+          {models.map((item, i) => (
+            <button
+              type="button"
+              key={item.name}
+              aria-pressed={model === i}
+              onPointerUp={(event) => {
+                if (
+                  event.pointerType === "touch" &&
+                  event.isPrimary &&
+                  event.currentTarget.contains(
+                    document.elementFromPoint(event.clientX, event.clientY),
+                  )
+                )
+                  void select(i);
+              }}
+              onClick={() => void select(i)}
+            >
+              <i style={{ background: item.color }} />
+              {item.name}
+            </button>
+          ))}
+        </div>
+      </figcaption>
     </figure>
   );
 }

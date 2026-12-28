@@ -5,12 +5,12 @@ import * as T from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import Keyboard3D from "../src/components/three/Keyboard3D";
 
-const config = {
-  layout: "75%",
-  keys: ["#eee5d3", "#353432", "#f04e14"],
-  color: "#b6ab99",
-  switch: "Linear",
-};
+import { products } from "../src/mocks/data";
+import { configure, fromPreset } from "../src/lib/studio";
+const product = products.find(
+  (p) => p.id === (new URLSearchParams(location.search).get("model") || "nhom"),
+);
+const config = configure(fromPreset(product));
 function Shoot() {
   const stack = useRef();
   const { gl, scene, camera } = useThree();
@@ -88,13 +88,11 @@ diffuseColor.rgb*=.93+.14*fract((seed.x+seed.y)*seed.z);`,
         layer.position.y = y;
         y += gaps[j] || 0;
       });
-      const angle = orbit ? ((24 - i) * Math.PI) / 60 : (9 * Math.PI) / 60,
-        elevation = orbit
-          ? 0.82 - 0.15 * Math.abs((24 - i) / 24)
-          : 0.82 - 0.15 * (9 / 24);
+      const angle = orbit ? ((24 - i) * Math.PI) / 60 : 0,
+        elevation = orbit ? 0.82 - 0.15 * Math.abs((24 - i) / 24) : 0.82;
       const half = orbit
-        ? 10.55
-        : 10.55 + 3.65 * T.MathUtils.smoothstep(p, 0.08, 1);
+        ? 9.85
+        : 9.85 + 2.1 * T.MathUtils.smoothstep(p, 0.08, 1);
       Object.assign(camera, {
         left: -half,
         right: half,
@@ -144,7 +142,7 @@ diffuseColor.rgb*=.93+.14*fract((seed.x+seed.y)*seed.z);`,
       c.fillStyle = mask;
       c.fillRect(0, 0, w, h);
       ctx.drawImage(edge, 0, 0);
-      let q = orbit ? 0.91 : 0.86,
+      let q = orbit ? 0.87 : 0.85,
         data;
       do {
         data = out.toDataURL("image/webp", q);
