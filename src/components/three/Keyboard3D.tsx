@@ -1,3 +1,4 @@
+import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { RoundedBox } from "@react-three/drei";
 import * as T from "three";
@@ -481,6 +482,70 @@ export default function Keyboard3D({
         ))}
         {layout === "75%" && <Dial />}
       </group>
+    </group>
+  );
+}
+
+// Use the keyboard's tapered shell and legend atlas for the loose keys.
+export function StageKeys({ still }: { still: boolean }) {
+  const group = useRef<T.Group>(null!);
+  const caps = useMemo(
+    () =>
+      ["K", "↑", "F"].map((label, index) => {
+        const keys = [
+          { label, index, x: 0, z: 0, w: 1, shade: [2, 0, 2][index] },
+        ];
+        return { keys, geometry: capGeometry(1, keys) };
+      }),
+    [],
+  );
+  const atlas = useMemo(
+    () =>
+      legends(
+        caps.flatMap((c) => c.keys),
+        defaultKeys,
+      ),
+    [caps],
+  );
+  useLayoutEffect(
+    () => () => {
+      atlas.dispose();
+      caps.forEach((c) => c.geometry.dispose());
+    },
+    [atlas, caps],
+  );
+  useFrame(({ clock }) => {
+    if (!still)
+      group.current.children.forEach((g, i) => {
+        g.position.y = Math.sin(clock.elapsedTime * 0.85 + i * 2) * 0.28;
+        g.rotation.y = Math.sin(clock.elapsedTime * 0.46 + i) * 0.32;
+      });
+  });
+  const positions: [number, number, number][] = [
+    [-5.7, 0, -5.5],
+    [4.1, 0, 6.2],
+    [7.1, 0, 6.3],
+  ];
+  return (
+    <group ref={group}>
+      {caps.map(({ geometry, keys }, i) => (
+        <group key={i} position={positions[i]}>
+          <group
+            scale={[1.52, 1.18, 0.88][i]}
+            rotation={[0.37, -0.28, i === 1 ? -0.36 : 0.38]}
+          >
+            <Batch group={keys} y={0}>
+              <primitive object={geometry} attach="geometry" />
+              <meshStandardMaterial
+                map={atlas}
+                onBeforeCompile={patchUV}
+                vertexColors
+                roughness={0.64}
+              />
+            </Batch>
+          </group>
+        </group>
+      ))}
     </group>
   );
 }

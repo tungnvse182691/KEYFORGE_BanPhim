@@ -1,30 +1,3 @@
-.access {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 7%;
-  align-items: center;
-}
-.access-art {
-  border-radius: 26px;
-  overflow: hidden;
-  background: #e6ded2;
-}
-.access-art img {
-  width: 100%;
-  aspect-ratio: 1;
-  object-fit: cover;
-}
-.access form {
-  width: min(100%, 430px);
-  margin: auto;
-}
-.access label {
-  display: block;
-  margin: 20px 0 7px;
-  font-size: 14px;
-  font-weight: 650;
-}
-.access input,
 .management input,
 .management select {
   border: 1px solid #14121044;
@@ -33,15 +6,6 @@
   background: #fffaf3;
   min-width: 0;
 }
-.access input {
-  width: 100%;
-  padding-right: 48px;
-}
-.access p {
-  margin-top: 14px;
-  line-height: 1.8;
-}
-.access [role="alert"],
 .management [role="alert"] {
   color: #a32f0b;
 }
@@ -84,12 +48,6 @@
   text-underline-offset: 4px;
 }
 @media (max-width: 800px) {
-  .access {
-    display: block;
-  }
-  .access-art {
-    margin-bottom: 24px;
-  }
   .management dl,
   .manage-row {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -117,13 +75,323 @@
   }
 }
 
-@media (max-width: 800px) {
-  .access-art img {
-    aspect-ratio: 2.35;
-    object-fit: cover;
+body:has(.access) {
+  padding-top: 0;
+}
+body:has(.access) header,
+body:has(.access) .shop-footer {
+  display: none;
+}
+main.access {
+  min-height: 100svh;
+  display: grid;
+  grid-template-columns: 55fr 45fr;
+  animation: none;
+  background: #faf7f0;
+}
+.login-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: #fff9eb;
+  background:
+    radial-gradient(
+      ellipse 65% 34% at 53% 65%,
+      #ed5315 0%,
+      #9c310e 25%,
+      #381f15 56%,
+      transparent 86%
+    ),
+    linear-gradient(140deg, #242321, #111110 70%);
+}
+.login-stage .brand {
+  position: absolute;
+  top: 5.5%;
+  left: 8%;
+  z-index: 1;
+}
+.stage-copy {
+  position: absolute;
+  left: 8%;
+  top: 17%;
+  z-index: 1;
+  pointer-events: none;
+}
+.stage-copy h2 {
+  font-size: min(7.1vw, 11vh);
+  letter-spacing: -0.055em;
+  font-weight: 850;
+  line-height: 1.05;
+}
+.stage-copy h2 span {
+  color: #f04e14;
+}
+.stage-copy p {
+  margin-top: 14px;
+  color: #d6cfc6;
+  font-size: clamp(16px, 1.4vw, 23px);
+  letter-spacing: -0.025em;
+}
+.stage-visual {
+  position: absolute;
+  inset: 33% 0 1%;
+}
+.stage-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  mask-image: radial-gradient(ellipse 65% 60%, black 48%, transparent 95%);
+}
+.access-pane {
+  display: grid;
+  place-items: center;
+  padding: 40px 4vw;
+  min-width: 0;
+}
+.access form {
+  width: min(100%, 460px);
+  min-width: 0;
+}
+.access h1 {
+  font-size: clamp(31px, 3.25vw, 50px);
+  line-height: 1.12;
+  font-weight: 810;
+  letter-spacing: -0.048em;
+}
+.access form > p {
+  margin: 12px 0 30px;
+  color: #625d54;
+  font-size: 15px;
+}
+.access form > [role="alert"] {
+  color: #aa3109;
+  margin: 12px 0;
+}
+.access label {
+  display: block;
+  margin: 19px 0 8px;
+  font-weight: 650;
+  font-size: 14px;
+}
+.access input {
+  width: 100%;
+  border: 1px solid #cec9be;
+  background: #fffefa;
+  border-radius: 12px;
+  padding: 14px 46px 14px 16px;
+  font-size: 16px;
+}
+.access input:focus {
+  outline: 2px solid #f04e14;
+  outline-offset: 1px;
+}
+.login-submit,
+.trial button {
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s,
+    border-color 0.2s;
+}
+.login-submit {
+  margin-top: 25px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: #f04e14;
+  color: #100f0d;
+  min-height: 54px;
+  border-radius: 12px;
+  font-weight: 720;
+  border: 1px solid #f04e14;
+}
+.trial h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 32px 0 18px;
+  font-size: 13px;
+  color: #635d55;
+  font-weight: 500;
+}
+.trial h2:before,
+.trial h2:after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #ded9cd;
+}
+.trial > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.trial button {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 5px 8px;
+  text-align: left;
+  background: #fffdf8;
+  padding: 18px 16px;
+  border: 1px solid #dbd5ca;
+  border-radius: 15px;
+}
+.trial button > svg {
+  color: #bc3a0a;
+}
+.trial strong {
+  font-size: 16px;
+  letter-spacing: -0.025em;
+}
+.trial span,
+.trial b {
+  grid-column: 1/-1;
+  font-size: 13px;
+}
+.trial span {
+  color: #625d54;
+}
+.trial b {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 12px;
+  color: #b33709;
+  font-weight: 650;
+}
+.access button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+@media (hover: hover) {
+  .trial button:enabled:hover,
+  .login-submit:enabled:hover {
+    transform: translateY(-3px);
+    border-color: #f04e14;
+    box-shadow: 0 9px 23px #a03e121f;
   }
-  .access-art {
-    max-width: 430px;
-    margin: 0 auto 24px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .login-stage {
+    animation: stage-in 0.5s both;
+  }
+  .access form {
+    animation: login-in 0.48s 0.13s both;
+  }
+  .stage-copy h2,
+  .access h1 {
+    animation: login-in 0.6s 0.18s both;
+  }
+  @keyframes stage-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes login-in {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+  }
+}
+@media (max-width: 1050px) {
+  .trial > div {
+    grid-template-columns: 1fr;
+  }
+  .trial button {
+    grid-template-columns: auto 1fr auto;
+    padding: 12px;
+    gap: 2px 9px;
+  }
+  .trial button > svg {
+    grid-row: 1/3;
+  }
+  .trial span {
+    grid-column: 2;
+  }
+  .trial b {
+    grid-column: 3;
+    grid-row: 1/3;
+    margin: 0;
+    gap: 4px;
+    font-size: 12px;
+  }
+  .trial span {
+    font-size: 12px;
+  }
+}
+@media (max-width: 800px) {
+  main.access {
+    display: block;
+  }
+  .login-stage {
+    height: clamp(260px, 34svh, 350px);
+  }
+  .login-stage .brand {
+    left: 6%;
+    top: 6%;
+    font-size: 16px;
+    gap: 5px;
+  }
+  .login-stage .brand img {
+    width: 24px;
+  }
+  .stage-copy {
+    top: 20%;
+    left: 6%;
+  }
+  .stage-copy h2 {
+    font-size: clamp(32px, 8vw, 42px);
+  }
+  .stage-copy p {
+    margin-top: 3px;
+    font-size: 12px;
+  }
+  .stage-visual {
+    inset: 34% 0 -2%;
+  }
+  .access-pane {
+    padding: 26px 6vw 24px;
+  }
+  .access form > p {
+    font-size: 14px;
+    margin: 7px 0 18px;
+  }
+  .access label {
+    margin: 13px 0 5px;
+  }
+  .access input {
+    padding-block: 11px;
+  }
+  .login-submit {
+    min-height: 48px;
+    margin-top: 18px;
+  }
+  .trial h2 {
+    margin: 20px 0 12px;
+  }
+  .trial > div {
+    gap: 9px;
+  }
+  .trial strong {
+    font-size: 14px;
+  }
+}
+@media (max-width: 380px) {
+  .trial b {
+    grid-row: 3;
+    grid-column: 2;
+    justify-content: start;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .access * {
+    animation: none !important;
+    transition: none !important;
+  }
+  .access button:hover {
+    transform: none;
   }
 }

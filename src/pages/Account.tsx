@@ -1,7 +1,15 @@
-import { useState } from "react";
-import { Link, Navigate, useLocation } from "react-router-dom";
+import { Component, lazy, Suspense, useState, type ReactNode } from "react";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, Eye, EyeOff, LogOut } from "lucide-react";
+import {
+  ArrowRight,
+  Eye,
+  EyeOff,
+  LogOut,
+  ShieldCheck,
+  UserRound,
+  ArrowUpRight,
+} from "lucide-react";
 import {
   useSession,
   signIn,
@@ -14,6 +22,52 @@ import { statusSchema, money, type Order } from "../lib/types";
 import { Failure } from "../components/ui/Feedback";
 import "./account.css";
 
+import { Brand } from "../components/ui/Footer";
+import { hasWebGL } from "../components/ui/Fallback";
+const StageScene = lazy(() => import("../components/three/Scene"));
+
+function StagePhoto() {
+  return (
+    <img
+      className="stage-photo"
+      src="https://images.pexels.com/photos/18382824/pexels-photo-18382824.jpeg?auto=compress&cs=tinysrgb&w=1600"
+      alt="Bàn phím cơ trên nền tối"
+    />
+  );
+}
+class StageBoundary extends Component<{ children: ReactNode }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? <StagePhoto /> : this.props.children;
+  }
+}
+function LoginStage() {
+  return (
+    <section className="login-stage">
+      <Brand />
+      <div className="stage-copy">
+        <h2>
+          Gõ là nghiện<span>.</span>
+        </h2>
+        <p>Tự tay phối phím, tạo chất riêng.</p>
+      </div>
+      <div className="stage-visual" aria-hidden="true">
+        {hasWebGL() ? (
+          <StageBoundary>
+            <Suspense fallback={<div className="stage-loading" />}>
+              <StageScene mode="login" />
+            </Suspense>
+          </StageBoundary>
+        ) : (
+          <StagePhoto />
+        )}
+      </div>
+    </section>
+  );
+}
 function Logout() {
   const client = useQueryClient();
   const logout = useMutation({
@@ -55,10 +109,14 @@ export function Login() {
   const client = useQueryClient();
   const [show, setShow] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const login = useMutation({
     mutationFn: signIn,
     onSuccess: (user) => {
       client.setQueryData(["session"], user);
+      if (user.role === "customer") navigate("/", { replace: true });
     },
   });
   if (session.isPending || session.error) return <SessionWait />;
@@ -81,78 +139,112 @@ export function Login() {
         </div>
       </main>
     );
+  function quick(address: string) {
+    const password = "Demo-KF-2026";
+    setEmail(address);
+    setPassword(password);
+    setShow(false);
+    login.mutate({ email: address, password });
+  }
   return (
-    <main className="page access">
-      <div className="access-art">
-        <img
-          alt=""
-          src="https://images.unsplash.com/photo-1618384887929-16ec33fab9ef?auto=format&fit=crop&w=1100&q=80"
-          onError={(e) => (e.currentTarget.hidden = true)}
-        />
-      </div>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          const fields = new FormData(e.currentTarget);
-          login.mutate({
-            email: String(fields.get("email")).trim(),
-            password: String(fields.get("password")),
-          });
-        }}
-      >
-        <h1 className="page-title">
-          Đăng nhập<span>.</span>
-        </h1>
-        {location.state?.admin && (
-          <p>Đăng nhập bằng tài khoản quản trị để tiếp tục.</p>
-        )}
-        <label htmlFor="email">Email</label>
-        <input
-          id="email"
-          name="email"
-          type="email"
-          required
-          autoComplete="username"
-          placeholder="ban@example.com"
-        />
-        <label htmlFor="password">Mật khẩu</label>
-        <div className="relative">
+    <main className="access">
+      <LoginStage />
+      <div className="access-pane">
+        <form
+          aria-label="Đăng nhập"
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!login.isPending)
+              login.mutate({ email: email.trim(), password });
+          }}
+        >
+          <h1>Chào mừng trở lại</h1>
+          <p>
+            {location.state?.admin
+              ? "Đăng nhập bằng tài khoản quản trị để tiếp tục."
+              : "Đăng nhập để tiếp tục cùng KEYFORGE."}
+          </p>
+          <label htmlFor="email">Thư điện tử</label>
           <input
-            id="password"
-            name="password"
+            id="email"
+            name="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            type="email"
             required
-            type={show ? "text" : "password"}
-            autoComplete="current-password"
+            autoComplete="username"
+            placeholder="ban@example.com"
           />
+          <label htmlFor="password">Mật khẩu</label>
+          <div className="relative">
+            <input
+              id="password"
+              name="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              type={show ? "text" : "password"}
+              autoComplete="current-password"
+              placeholder="Nhập mật khẩu"
+            />
+            <button
+              type="button"
+              className="absolute inset-y-0 right-0 px-4"
+              aria-label={show ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+              onClick={() => setShow(!show)}
+            >
+              {show ? <EyeOff size={20} /> : <Eye size={20} />}
+            </button>
+          </div>
           <button
-            type="button"
-            className="absolute inset-y-0 right-0 px-4"
-            aria-label={show ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
-            onClick={() => setShow(!show)}
+            type="submit"
+            className="login-submit"
+            disabled={login.isPending}
           >
-            {show ? <EyeOff size={20} /> : <Eye size={20} />}
+            {login.isPending ? "Đang đăng nhập…" : "Đăng nhập"}
+            <ArrowRight size={20} />
           </button>
-        </div>
-        {login.error && <p role="alert">{login.error.message}</p>}
-        <button className="btn w-full mt-6" disabled={login.isPending}>
-          {login.isPending ? "Đang đăng nhập…" : "Đăng nhập"}
-          <ArrowRight size={18} />
-        </button>
-        {__KEYFORGE_MOCK__ && (
-          <details className="mt-6 text-sm">
-            <summary className="cursor-pointer font-semibold">
-              Tài khoản dùng thử
-            </summary>
-            <p>
-              Quản trị · admin@keyforge.test
-              <br />
-              Khách · khach@keyforge.test
-              <br />
-              Mật khẩu · <code>Demo-KF-2026</code>
+          {login.error && (
+            <p role="alert">
+              {login.error.message.replace("Email", "Thư điện tử")}
             </p>
-          </details>
-        )}
-      </form>
+          )}
+          {__KEYFORGE_MOCK__ && (
+            <div className="trial">
+              <h2>Tài khoản mẫu cho bản dựng thử.</h2>
+              <div>
+                {[
+                  {
+                    role: "Quản trị",
+                    address: "admin@keyforge.test",
+                    Icon: ShieldCheck,
+                  },
+                  {
+                    role: "Khách hàng",
+                    address: "khach@keyforge.test",
+                    Icon: UserRound,
+                  },
+                ].map(({ role, address, Icon }) => (
+                  <button
+                    type="button"
+                    disabled={login.isPending}
+                    key={address}
+                    onClick={() => quick(address)}
+                  >
+                    <Icon size={21} />
+                    <strong>{role}</strong>
+                    <span>{address}</span>
+                    <b>
+                      Bấm để vào ngay <ArrowUpRight size={16} />
+                    </b>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </form>
+      </div>
     </main>
   );
 }

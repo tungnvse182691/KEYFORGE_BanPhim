@@ -17,7 +17,7 @@ import {
 import { ToneMappingMode } from "postprocessing";
 import { CanvasTexture, Group, MathUtils } from "three";
 import type { StudioConfig } from "../../lib/studio";
-import Keyboard3D, { layouts } from "./Keyboard3D";
+import Keyboard3D, { layouts, StageKeys } from "./Keyboard3D";
 function useMedia(query: string) {
   const [value, set] = useState(() => matchMedia(query).matches);
   useEffect(() => {
@@ -77,7 +77,7 @@ function CaseShadow({ width, depth }: { width: number; depth: number }) {
   );
 }
 type SceneProps = {
-  mode?: "hero" | "scroll" | "studio";
+  mode?: "hero" | "scroll" | "studio" | "login";
   config?: StudioConfig;
   progress?: { current: number };
   exploded?: boolean;
@@ -102,6 +102,23 @@ function Product({
     const g = ref.current;
     const t = still ? 0 : clock.elapsedTime;
     const k = still ? 1 : 1 - Math.exp(-6 * dt);
+    if (mode === "login") {
+      g.rotation.order = "YXZ";
+      g.rotation.y = MathUtils.lerp(
+        g.rotation.y,
+        0.36 + Math.sin(t * 0.32) * 0.12 + (still ? 0 : pointer.x * 0.09),
+        k,
+      );
+      g.rotation.x = MathUtils.lerp(
+        g.rotation.x,
+        -0.16 + (still ? 0 : pointer.y * 0.08),
+        k,
+      );
+      g.position.y = Math.sin(t * 0.82) * height * 0.014;
+      g.scale.setScalar(Math.min(width / 20.8, height / 14.4));
+      floor.current.position.y = -1.53;
+      return;
+    }
     if (mode === "hero") {
       g.position.y = width * (0.035 + Math.sin(t * 1.35) * 0.004);
       g.rotation.order = "YXZ";
@@ -186,8 +203,12 @@ function Product({
           }}
         />
       )}
-      <group ref={ref} rotation={[0, mode === "hero" ? 0.48 : 0, 0]}>
+      <group
+        ref={ref}
+        rotation={[0, mode === "hero" ? 0.48 : mode === "login" ? 0.36 : 0, 0]}
+      >
         <Keyboard3D stack={stack} config={config} />
+        {mode === "login" && <StageKeys still={still} />}
         {mode !== "hero" && (
           <group ref={floor}>
             <CaseShadow width={span} depth={depth} />
@@ -245,7 +266,7 @@ export default function Scene(props: SceneProps) {
         <Canvas
           orthographic
           camera={{ position: [0, 22, 18], zoom: 35, near: 0.1, far: 200 }}
-          dpr={dpr}
+          dpr={props.mode === "login" ? Math.min(dpr, 1.5) : dpr}
           performance={{ min: 1 / dpr }}
           frameloop={!visible ? "never" : still ? "demand" : "always"}
           onCreated={({ gl }) => {
@@ -257,6 +278,13 @@ export default function Scene(props: SceneProps) {
           <directionalLight position={[-8, 14, 6]} intensity={1.45} />
           <directionalLight position={[6, 4, -6]} intensity={0.35} />
           <StudioLight />
+          {props.mode === "login" && (
+            <directionalLight
+              position={[1, 2, -9]}
+              color="#ff591a"
+              intensity={4.4}
+            />
+          )}
           <Product {...props} still={still} />
           {visible && !still && !slow && (
             <PerformanceMonitor onDecline={() => setSlow(true)} />
