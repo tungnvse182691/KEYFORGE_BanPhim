@@ -104,7 +104,8 @@ type SceneProps = {
   view?: { index: number };
 };
 const heroYaw = MathUtils.degToRad(14);
-const heroPitch = MathUtils.degToRad(65);
+const heroPitch = MathUtils.degToRad(34);
+const oppositePitch = MathUtils.degToRad(31);
 const pole = Math.PI / 2 - 0.001;
 function useBoardAngles(
   enabled: boolean,
@@ -150,7 +151,7 @@ function useBoardAngles(
     const target = angles.current;
     const delta = [heroYaw, 0, -heroYaw][view.index] - target.yaw;
     target.yaw += Math.atan2(Math.sin(delta), Math.cos(delta));
-    target.pitch = view.index === 1 ? pole : heroPitch;
+    target.pitch = [heroPitch, pole, oppositePitch][view.index];
     target.touched = true;
     invalidate();
   }, [hero, view, invalidate]);
@@ -349,17 +350,18 @@ function Product({
     const projectedHeight =
       projectedDepth * Math.abs(Math.sin(elevation)) +
       (rise + 2.55) * Math.cos(elevation);
+    const projectedWidth =
+      span * Math.abs(Math.cos(yaw)) + totalDepth * Math.abs(Math.sin(yaw));
+    if (mode === "hero") {
+      // Ưu tiên chiều ngang, chỉ thu đều khi góc xoay có thể làm phím tràn khung.
+      const fitWidth = (width * 0.91) / Math.max(span, projectedWidth);
+      g.scale.setScalar(Math.min(fitWidth, (height * 0.94) / projectedHeight));
+      return;
+    }
     g.scale.setScalar(
       Math.min(
         width /
-          (scroll
-            ? span + 3.1
-            : Math.max(
-                span * 1.15,
-                (span * Math.abs(Math.cos(yaw)) +
-                  totalDepth * Math.abs(Math.sin(yaw))) *
-                  1.1,
-              )),
+          (scroll ? span + 3.1 : Math.max(span * 1.15, projectedWidth * 1.1)),
         height / (projectedHeight + 1.95),
       ),
     );
