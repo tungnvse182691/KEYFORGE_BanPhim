@@ -144,10 +144,18 @@ diffuseColor.rgb*=.93+.14*fract((seed.x+seed.y)*seed.z);`,
       c.fillStyle = mask;
       c.fillRect(0, 0, w, h);
       ctx.drawImage(edge, 0, 0);
-      let q = orbit ? 0.87 : 0.85,
+      const output = orbit ? document.createElement("canvas") : out;
+      if (orbit) {
+        output.width = 960;
+        output.height = 720;
+        const scaled = output.getContext("2d");
+        scaled.imageSmoothingQuality = "high";
+        scaled.drawImage(out, 0, 0, output.width, output.height);
+      }
+      let q = orbit ? 0.76 : 0.85,
         data;
       do {
-        data = out.toDataURL("image/webp", q);
+        data = output.toDataURL("image/webp", q);
         q -= 0.04;
       } while (data.length > 158000 && q > 0.45);
       return data;

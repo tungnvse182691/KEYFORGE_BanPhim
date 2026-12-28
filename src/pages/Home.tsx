@@ -86,8 +86,8 @@ function Orbit() {
       desynchronized: true,
     })!;
     const width = Math.min(
-      1440,
-      Math.ceil((el.clientWidth * devicePixelRatio) / 4) * 4,
+      960,
+      Math.floor((el.clientWidth * Math.min(devicePixelRatio, 1.5)) / 4) * 4,
     );
     canvas.hidden = true;
     canvas.width = width;
@@ -103,6 +103,8 @@ function Orbit() {
       lastTime = 0,
       pointer = -1,
       raf = 0,
+      visible = false,
+      workers = 0,
       closed = false;
     const controller = new AbortController();
     let prev = performance.now();
@@ -113,10 +115,11 @@ function Orbit() {
       schedule();
     };
     function schedule() {
-      if (!raf && !closed) raf = requestAnimationFrame(tick);
+      if (visible && !raf && !closed) raf = requestAnimationFrame(tick);
     }
     async function load() {
-      while (!closed && queue.length) {
+      workers++;
+      while (visible && !closed && queue.length) {
         const i = queue.shift()!;
         try {
           const response = await fetch(orbitUrl(i), {
@@ -138,6 +141,7 @@ function Orbit() {
           // Giữ khung gần nhất nếu một ảnh không tải được.
         }
       }
+      workers--;
     }
     function tick(now: number) {
       raf = 0;
@@ -160,9 +164,12 @@ function Orbit() {
         velocity *= Math.exp(-dt / 110);
       }
       let nearest = shown;
-      for (const index of frames.keys()) {
-        if (Math.abs(index - pos) < Math.abs(nearest - pos)) nearest = index;
-      }
+      const exact = Math.round(pos);
+      if (frames.has(exact)) nearest = exact;
+      else
+        for (const index of frames.keys()) {
+          if (Math.abs(index - pos) < Math.abs(nearest - pos)) nearest = index;
+        }
       if (nearest !== shown) {
         ctx.drawImage(frames.get(nearest)!, 0, 0);
         canvas.hidden = false;
@@ -198,7 +205,19 @@ function Orbit() {
       if (e.type !== "pointerup" || e.timeStamp - lastTime >= 90) velocity = 0;
       schedule();
     }
-    for (let i = 0; i < 4; i++) void load();
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (!visible) {
+        cancelAnimationFrame(raf);
+        raf = velocity = 0;
+        pointer = -1;
+        return;
+      }
+      prev = performance.now();
+      for (let i = workers; i < 4; i++) void load();
+      schedule();
+    });
+    observer.observe(el);
     el.addEventListener("pointerdown", down);
     el.addEventListener("pointermove", move);
     el.addEventListener("pointerup", up);
@@ -206,6 +225,7 @@ function Orbit() {
     return () => {
       closed = true;
 
+      observer.disconnect();
       controller.abort();
       cancelAnimationFrame(raf);
       el.removeEventListener("pointerdown", down);

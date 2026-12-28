@@ -47,8 +47,10 @@ export default function Anatomy() {
       shown = 0,
       raf = 0,
       closed = false,
+      visible = false,
       active = 0;
     function paint() {
+      if (!visible) return;
       let nearest = shown;
       for (const index of ready.keys())
         if (
@@ -62,7 +64,7 @@ export default function Anatomy() {
       }
     }
     function load() {
-      if (closed) return;
+      if (!visible || closed) return;
       while (active < 3 && pending.size) {
         const index = pending.has(target)
           ? target
@@ -110,21 +112,21 @@ export default function Anatomy() {
       paint();
     }
     function schedule() {
-      if (!raf) raf = requestAnimationFrame(update);
+      if (visible && !raf) raf = requestAnimationFrame(update);
     }
     const timer = setTimeout(() => {
       loading.hidden = !active;
     }, 1200);
-    update();
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          observer.disconnect();
-          load();
-        }
-      },
-      { rootMargin: "0px 0px -10% 0px" },
-    );
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible) {
+        update();
+        load();
+      } else {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
+    });
     observer.observe(section);
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);

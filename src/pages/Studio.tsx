@@ -2,6 +2,7 @@ import { layouts } from "../lib/layouts";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
+  ChevronsLeftRight,
   Bookmark,
   Check,
   Layers,
@@ -36,6 +37,7 @@ import {
 import { useCart } from "../store/cart";
 import Fallback, { hasWebGL } from "../components/ui/Fallback";
 import { Failure, Loading } from "../components/ui/Feedback";
+import { Keyboard } from "../components/ui/Keyboard";
 import "./studio.css";
 
 const steps = ["Bố cục", "Vỏ", "Keycap", "Switch", "Điều khiển", "Phụ kiện"];
@@ -430,6 +432,7 @@ export function Studio() {
                 </button>
               ))}
             </div>
+            <CompareKeys config={config} />
           </fieldset>
           <fieldset data-step="">
             <legend>
@@ -555,5 +558,95 @@ export function Studio() {
         </div>{" "}
       </section>
     </main>
+  );
+}
+
+function CompareKeys({ config }: { config: ReturnType<typeof configure> }) {
+  const [other, setOther] = useState<Choices["keycapColor"]>("Đen và trắng");
+  const [split, setSplit] = useState(50);
+  const alternatives = names(palettes).filter(
+    (name) => name !== config.keycapColor,
+  );
+  const right = other === config.keycapColor ? alternatives[0] : other;
+  function slide(event: React.PointerEvent<HTMLDivElement>) {
+    const box = event.currentTarget.getBoundingClientRect();
+    setSplit(
+      Math.max(
+        0,
+        Math.min(
+          100,
+          Math.round(((event.clientX - box.left) * 100) / box.width),
+        ),
+      ),
+    );
+  }
+  return (
+    <div className="compare">
+      <div className="compare-labels">
+        <span>{config.keycapColor}</span>
+        <select
+          aria-label="Chọn bộ keycap để so sánh"
+          value={right}
+          onChange={(e) => setOther(e.target.value as Choices["keycapColor"])}
+        >
+          {alternatives.map((name) => (
+            <option key={name}>{name}</option>
+          ))}
+        </select>
+      </div>
+      <div
+        className="compare-track"
+        role="slider"
+        aria-label="So sánh hai bộ keycap"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={split}
+        aria-valuetext={
+          split +
+          "% " +
+          config.keycapColor +
+          ", " +
+          (100 - split) +
+          "% " +
+          right
+        }
+        tabIndex={0}
+        onKeyDown={(e) => {
+          const positions: Record<string, number> = {
+            ArrowLeft: split - 1,
+            ArrowDown: split - 1,
+            ArrowRight: split + 1,
+            ArrowUp: split + 1,
+            Home: 0,
+            End: 100,
+          };
+          if (!Object.hasOwn(positions, e.key)) return;
+          e.preventDefault();
+          setSplit(Math.max(0, Math.min(100, positions[e.key])));
+        }}
+        onPointerDown={(e) => {
+          if (!e.isPrimary || e.button !== 0) return;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          if (e.pointerType !== "touch") slide(e);
+        }}
+        onPointerMove={(e) => {
+          if (e.isPrimary && e.currentTarget.hasPointerCapture(e.pointerId))
+            slide(e);
+        }}
+        onPointerUp={(e) => {
+          if (e.isPrimary && e.currentTarget.hasPointerCapture(e.pointerId))
+            slide(e);
+        }}
+      >
+        <Keyboard product={config} />
+        <div style={{ clipPath: "inset(0 0 0 " + split + "%)" }}>
+          <Keyboard product={{ ...config, keycapColor: right }} />
+        </div>
+        <i style={{ left: split + "%" }}>
+          <ChevronsLeftRight size={20} />
+        </i>
+      </div>
+      <small>Kéo thanh chia để so sánh hai bộ keycap</small>
+    </div>
   );
 }
