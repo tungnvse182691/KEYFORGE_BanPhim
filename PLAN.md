@@ -44,4 +44,10 @@ Chạy `npm run dev` tại thư mục dự án và mở http://localhost:5173. M
 
 MSW tạo độ trễ 300–700 ms. Giá và tồn kho được kiểm tra lại khi đặt hàng. Giỏ hàng và đơn mẫu lưu trong localStorage của trình duyệt theo từng nguồn, bao gồm thông tin người nhận. Chỉ nhập dữ liệu thử nghiệm. Xóa dữ liệu trang để đặt lại. Chưa có thanh toán thật hay đồng bộ giữa thiết bị.
 
-Studio nhận mã cấu hình qua /studio?preset=... và hiển thị bản xem trước. Chỉnh vật liệu 3D dành cho giai đoạn 2.
+## Giai đoạn 2 — Cấu tạo và Studio
+
+Trang chủ dùng ScrollTrigger trong vùng cao 460svh. Hero và phần tách lớp dùng chung mô hình với Studio. Mỗi Canvas ngừng vẽ khi ra khỏi màn hình. Chế độ giảm chuyển động hiển thị cả năm mục cùng mô hình tĩnh.
+
+Studio nhận /studio?preset=... hoặc /studio?config=... và lưu danh sách lựa chọn dưới khóa keyforge-studio-v1. Giá tính theo layout và switch. Mẫu Trà xanh được xếp vào nhóm Tactile. API đơn hàng mẫu dựng lại sản phẩm từ mã cấu hình để kiểm tra giá.
+
+Khi máy chủ dev đang chạy ở cổng 5173, chạy node check-stage2.mjs với Chrome đã cài để chụp ảnh và kiểm tra tương tác. Có thể truyền riêng scroll, studio hoặc mobile.

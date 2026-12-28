@@ -2,75 +2,120 @@ import { useLayoutEffect, useMemo, useRef } from "react";
 import { RoundedBox } from "@react-three/drei";
 import * as T from "three";
 
+import type { StudioConfig } from "../../lib/studio";
+type Layout = StudioConfig["layout"];
 type Key = {
   x: number;
   z: number;
   w: number;
   label: string;
-  color: string;
+  shade: number;
   index: number;
 };
-const keys: Key[] = [];
-const cream = "#eee5d3",
-  graphite = "#353432",
-  orange = "#ed500b";
-function row(z: number, ...parts: string[]) {
-  let x = -8.08;
-  for (const part of parts) {
-    const [label, width, shade] = part.split(":");
-    const w = Number(width || 1);
-    if (label !== "_") {
-      const color = shade === "o" ? orange : shade === "d" ? graphite : cream;
-      keys.push({ x: x + w / 2, z, w, label, color, index: keys.length });
-    }
-    x += w;
-  }
-}
-row(
-  -2.6,
-  "Esc:1:o",
-  "_:0.35",
-  ..."F1 F2 F3 F4".split(" "),
-  "_:0.25",
-  ..."F5 F6 F7 F8".split(" ").map((k) => k + ":1:d"),
-  "_:0.25",
-  ..."F9 F10 F11 F12".split(" "),
-  "_:0.15",
-  "Del:1:d",
-);
-row(
-  -1.4,
-  ..."` 1 2 3 4 5 6 7 8 9 0 - =".split(" "),
-  "←:2:d",
-  "_:0.16",
-  "Home:1:d",
-);
-row(-0.4, "Tab:1.5:d", ..."QWERTYUIOP[]", "\\:1.5", "_:0.16", "PgUp:1:d");
-row(0.6, "Caps:1.75:d", ..."ASDFGHJKL;'", "Enter:2.25:o", "_:0.16", "PgDn:1:d");
-row(
-  1.6,
-  "Shift:2.25:d",
-  ..."ZXCVBNM,./",
-  "Shift:1.75:d",
-  "↑:1:d",
-  "_:0.16",
-  "End:1:d",
-);
-row(
-  2.6,
-  "Ctrl:1.25:d",
-  "◆:1.25:d",
-  "Alt:1.25:d",
-  " :6.25",
-  "Alt:1:d",
-  "Fn:1:d",
-  "Ctrl:1:d",
-  "←:1:d",
-  "↓:1:d",
-  "_:0.16",
-  "→:1:d",
-);
 
+const orange = "#ed500b";
+const defaultKeys = ["#eee5d3", "#353432", orange] as const;
+function createLayout(layout: Layout) {
+  const wide = layout === "TKL",
+    compact = layout === "65%";
+  const span = wide ? 18.35 : 16.16;
+  const keys: Key[] = [];
+  function row(z: number, ...parts: string[]) {
+    let x = -span / 2;
+    for (const part of parts) {
+      const [label, width, shade] = part.split(":");
+      const w = Number(width || 1);
+      if (label !== "_") {
+        const tone = shade === "o" ? 2 : shade === "d" ? 1 : 0;
+        keys.push({
+          x: x + w / 2,
+          z: z - (compact ? 0.6 : 0),
+          w,
+          label,
+          shade: tone,
+          index: keys.length,
+        });
+      }
+      x += w;
+    }
+  }
+  if (!compact)
+    row(
+      -2.6,
+      "Esc:1:o",
+      wide ? "_:1" : "_:0.35",
+      ..."F1 F2 F3 F4".split(" "),
+      wide ? "_:0.5" : "_:0.25",
+      ..."F5 F6 F7 F8".split(" ").map((k) => k + ":1:d"),
+      wide ? "_:0.5" : "_:0.25",
+      ..."F9 F10 F11 F12".split(" "),
+      ...(wide
+        ? ["_:0.35", "Prt:1:d", "Scr:1:d", "Pau:1:d"]
+        : ["_:0.15", "Del:1:d"]),
+    );
+  row(
+    -1.4,
+    compact ? "Esc:1:o" : "`",
+    ..."1 2 3 4 5 6 7 8 9 0 - =".split(" "),
+    "←:2:d",
+    ...(wide
+      ? ["_:0.35", "Ins:1:d", "Home:1:d", "PgUp:1:d"]
+      : ["_:0.16", compact ? "Del:1:d" : "Home:1:d"]),
+  );
+  row(
+    -0.4,
+    "Tab:1.5:d",
+    ..."QWERTYUIOP[]",
+    "\\:1.5",
+    ...(wide
+      ? ["_:0.35", "Del:1:d", "End:1:d", "PgDn:1:d"]
+      : ["_:0.16", "PgUp:1:d"]),
+  );
+  row(
+    0.6,
+    "Caps:1.75:d",
+    ..."ASDFGHJKL;'",
+    "Enter:2.25:o",
+    ...(wide ? [] : ["_:0.16", "PgDn:1:d"]),
+  );
+  row(
+    1.6,
+    "Shift:2.25:d",
+    ..."ZXCVBNM,./",
+    ...(wide
+      ? ["Shift:2.75:d", "_:1.35", "↑:1:d"]
+      : ["Shift:1.75:d", "↑:1:d", "_:0.16", "End:1:d"]),
+  );
+  row(
+    2.6,
+    "Ctrl:1.25:d",
+    "◆:1.25:d",
+    "Alt:1.25:d",
+    " :6.25",
+    ...(wide
+      ? [
+          "Alt:1.25:d",
+          "◆:1.25:d",
+          "Fn:1.25:d",
+          "Ctrl:1.25:d",
+          "_:0.35",
+          "←:1:d",
+          "↓:1:d",
+          "→:1:d",
+        ]
+      : ["Alt:1:d", "Fn:1:d", "Ctrl:1:d", "←:1:d", "↓:1:d", "_:0.16", "→:1:d"]),
+  );
+
+  const widths = [...new Set(keys.map((k) => k.w))].map((w) =>
+    keys.filter((k) => k.w === w),
+  );
+  return { keys, widths, width: span + 0.8, depth: compact ? 5.8 : 7 };
+}
+export const layouts = {
+  "65%": createLayout("65%"),
+  "75%": createLayout("75%"),
+  TKL: createLayout("TKL"),
+};
 function texture(
   width: number,
   height: number,
@@ -86,15 +131,16 @@ function texture(
   return map;
 }
 
-function legends() {
+function legends(keys: Key[], palette: StudioConfig["keys"]) {
   return texture(2048, 2048, (ctx) => {
-    for (const { index, label, color, w } of keys) {
+    for (const { index, label, shade, w } of keys) {
+      const color = palette[shade];
       ctx.save();
       ctx.translate((index % 8) * 256 + 128, Math.floor(index / 8) * 160 + 80);
       ctx.fillStyle = color;
       ctx.fillRect(-128, -80, 256, 160);
       ctx.scale(224 / (w - 0.08), 128 / 0.92);
-      ctx.fillStyle = color === cream ? "#23221f" : "#fff8e9";
+      ctx.fillStyle = new T.Color(color).g > 0.32 ? "#23221f" : "#fff8e9";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       const size = label.length > 1 ? (w === 1 ? 0.19 : 0.245) : 0.36;
@@ -177,10 +223,6 @@ const patchUV: T.MeshStandardMaterial["onBeforeCompile"] = (shader) => {
       "#include <uv_vertex>\nvMapUv += legendOffset;",
     );
 };
-const widths = [...new Set(keys.map((k) => k.w))].map((w) =>
-  keys.filter((k) => k.w === w),
-);
-
 function Batch({
   group,
   y,
@@ -213,12 +255,12 @@ function Batch({
 
 function circuit() {
   return texture(1536, 640, (ctx) => {
-    ctx.fillStyle = "#103e34";
+    ctx.fillStyle = "#096138";
     ctx.fillRect(0, 0, 1536, 640);
     for (let i = 0; i < 72; i++) {
       const x = (i * 179) % 1450,
         y = i * 9;
-      ctx.strokeStyle = "#397b59";
+      ctx.strokeStyle = "#6aab66";
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(0, y);
@@ -286,96 +328,159 @@ function Dial() {
   );
 }
 
-export default function Keyboard3D() {
-  const atlas = useMemo(legends, []);
+function frame(width: number, depth: number, holes: Key[] | null) {
+  const rect = (x: number, z: number, w: number, d: number) => {
+    const p = new T.Shape();
+    p.moveTo(x - w / 2, z - d / 2);
+    p.lineTo(x + w / 2, z - d / 2);
+    p.lineTo(x + w / 2, z + d / 2);
+    p.lineTo(x - w / 2, z + d / 2);
+    p.closePath();
+    return p;
+  };
+  const shape = rect(0, 0, width, depth);
+  shape.holes.push(
+    ...(holes
+      ? holes.map(({ x, z }) => rect(x, -z, 0.73, 0.73))
+      : [rect(0, 0, width - 0.58, depth - 0.58)]),
+  );
+  return shape;
+}
+
+const plateOptions = { depth: 0.125, bevelEnabled: false };
+const bezelOptions = {
+  depth: 0.78,
+  bevelThickness: 0.03,
+  bevelSize: 0.025,
+  bevelSegments: 2,
+};
+
+export default function Keyboard3D({
+  config,
+  stack,
+}: {
+  config?: StudioConfig;
+  stack: React.RefObject<T.Group>;
+}) {
+  const layout = config?.layout ?? "75%";
+  const { keys, widths, width, depth } = layouts[layout];
+  const palette = config?.keys ?? defaultKeys;
+  const body = config?.color ?? "#c6bca9";
+  const stem = { Linear: "#e74622", Tactile: "#995329", Clicky: "#238cdb" }[
+    config?.switch ?? "Linear"
+  ];
+  const atlas = useMemo(() => legends(keys, palette), [keys, palette]);
   const pcb = useMemo(circuit, []);
   const caps = useMemo(
     () => widths.map((group) => capGeometry(group[0].w, group)),
-    [],
+    [widths],
   );
-  useLayoutEffect(
-    () => () => {
-      atlas.dispose();
-      pcb.dispose();
-      caps.forEach((geometry) => geometry.dispose());
-    },
-    [atlas, pcb, caps],
+  const plate = useMemo(
+    () => frame(width - 0.65, depth - 0.65, keys),
+    [keys, width, depth],
   );
+  const bezel = useMemo(
+    () => frame(width - 0.06, depth - 0.06, null),
+    [width, depth],
+  );
+  useLayoutEffect(() => () => atlas.dispose(), [atlas]);
+  useLayoutEffect(() => () => pcb.dispose(), [pcb]);
+  useLayoutEffect(() => () => caps.forEach((g) => g.dispose()), [caps]);
+
   return (
-    <group>
-      <RoundedBox
-        args={[16.8, 0.58, 6.8]}
-        radius={0.21}
-        position-y={-0.65}
-        castShadow
-        receiveShadow
-      >
-        <meshStandardMaterial
-          color="#c6bca9"
-          roughness={0.34}
-          metalness={0.71}
-        />
-      </RoundedBox>
-      <RoundedBox args={[16.46, 0.09, 6.46]} radius={0.04} position-y={-0.345}>
-        <meshStandardMaterial
-          color="#262623"
-          metalness={0.45}
-          roughness={0.46}
-        />
-      </RoundedBox>
-      <RoundedBox args={[16.67, 0.105, 6.66]} radius={0.035} position-y={-0.19}>
-        <meshStandardMaterial map={pcb} roughness={0.38} metalness={0.39} />
-      </RoundedBox>
-      <RoundedBox
-        args={[16.72, 0.235, 6.7]}
-        radius={0.105}
-        position-y={0.075}
-        receiveShadow
-        castShadow
-      >
-        <meshStandardMaterial
-          color="#dfd4be"
-          metalness={0.72}
-          roughness={0.31}
-        />
-      </RoundedBox>
-      <RoundedBox
-        args={[16.24, 0.07, 6.28]}
-        radius={0.032}
-        position-y={0.18}
-        receiveShadow
-      >
-        <meshStandardMaterial
-          color="#292825"
-          roughness={0.56}
-          metalness={0.44}
-        />
-      </RoundedBox>
-      <Batch group={keys} y={0.313}>
-        <boxGeometry args={[0.64, 0.22, 0.64]} />
-        <meshStandardMaterial
-          color="#baa992"
-          transparent
-          opacity={0.74}
-          roughness={0.28}
-        />
-      </Batch>
-      <Batch group={keys} y={0.39}>
-        <boxGeometry args={[0.34, 0.15, 0.34]} />
-        <meshStandardMaterial color={orange} />
-      </Batch>
-      {widths.map((group, i) => (
-        <Batch key={i} group={group} y={0.438}>
-          <primitive object={caps[i]} attach="geometry" />
+    <group ref={stack}>
+      <group name="case">
+        <RoundedBox
+          args={[width, 0.58, depth]}
+          radius={0.18}
+          position-y={-0.65}
+          castShadow
+          receiveShadow
+        >
           <meshStandardMaterial
-            map={atlas}
-            onBeforeCompile={patchUV}
-            vertexColors
-            roughness={0.72}
+            color={body}
+            roughness={0.39}
+            metalness={0.43}
           />
+        </RoundedBox>
+        <mesh rotation-x={-Math.PI / 2} position-y={-0.48}>
+          <extrudeGeometry args={[bezel, bezelOptions]} />
+          <meshStandardMaterial
+            color={body}
+            roughness={0.37}
+            metalness={0.43}
+          />
+        </mesh>
+        <RoundedBox
+          args={[width - 0.72, 0.09, depth - 0.72]}
+          radius={0.04}
+          position-y={-0.345}
+        >
+          <meshStandardMaterial color="#262623" roughness={0.46} />
+        </RoundedBox>
+      </group>
+      <group name="pcb">
+        <mesh position-y={-0.19}>
+          <boxGeometry args={[width - 0.7, 0.105, depth - 0.7]} />
+          <meshStandardMaterial
+            map={pcb}
+            roughness={0.86}
+            metalness={0.1}
+            envMapIntensity={0.06}
+          />
+        </mesh>
+        <Batch group={keys} y={-0.13}>
+          <cylinderGeometry args={[0.13, 0.13, 0.025, 12]} />
+          <meshStandardMaterial color="#e5b356" metalness={0.45} />
         </Batch>
-      ))}
-      <Dial />
+      </group>
+      <group name="switches">
+        <Batch group={keys} y={0.055}>
+          <boxGeometry args={[0.66, 0.37, 0.66]} />
+          <meshStandardMaterial color={stem} roughness={0.32} />
+        </Batch>
+        <Batch group={keys} y={0.285}>
+          <boxGeometry args={[0.56, 0.115, 0.56]} />
+          <meshStandardMaterial color="#dfd6c3" roughness={0.39} />
+        </Batch>
+        {[0, Math.PI / 2].map((angle) => (
+          <Batch key={angle} group={keys} y={0.39}>
+            <boxGeometry
+              args={angle ? [0.32, 0.14, 0.105] : [0.105, 0.14, 0.32]}
+            />
+            <meshStandardMaterial color={stem} />
+          </Batch>
+        ))}
+      </group>
+      <group name="plate">
+        <mesh
+          rotation-x={-Math.PI / 2}
+          position-y={0.08}
+          castShadow
+          receiveShadow
+        >
+          <extrudeGeometry args={[plate, plateOptions]} />
+          <meshStandardMaterial
+            color="#b8b5ad"
+            metalness={0.55}
+            roughness={0.36}
+          />
+        </mesh>
+      </group>
+      <group name="caps">
+        {widths.map((group, i) => (
+          <Batch key={group[0].w} group={group} y={0.438}>
+            <primitive object={caps[i]} attach="geometry" />
+            <meshStandardMaterial
+              map={atlas}
+              onBeforeCompile={patchUV}
+              vertexColors
+              roughness={0.72}
+            />
+          </Batch>
+        ))}
+        {layout === "75%" && <Dial />}
+      </group>
     </group>
   );
 }

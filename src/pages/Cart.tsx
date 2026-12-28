@@ -61,7 +61,15 @@ function Lines({
               <Keyboard product={product} />
             </div>
             <div className="bag-copy">
-              <Link to={"/shop/" + product.id}>{product.name}</Link>
+              <Link
+                to={
+                  product.id.startsWith("studio-")
+                    ? "/studio?config=" + encodeURIComponent(product.id)
+                    : "/shop/" + product.id
+                }
+              >
+                {product.name}
+              </Link>
               <div>
                 {configuration
                   ? "Studio · " + configuration

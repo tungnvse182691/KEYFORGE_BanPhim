@@ -1,3 +1,4 @@
+import { palettes } from "../../lib/studio";
 import type { Product } from "../../lib/types";
 
 const rows = [
@@ -20,6 +21,9 @@ export function Keyboard({
   product: Pick<Product, "color" | "layout" | "keycapColor">;
 }) {
   const { color, layout } = product;
+  const palette = Object.hasOwn(palettes, product.keycapColor)
+    ? palettes[product.keycapColor as keyof typeof palettes]
+    : undefined;
   const dark = /xám|đen|than|đêm|mực|sẫm/i.test(product.keycapColor);
   const accentColor = /rêu|xanh|nâu/.test(product.keycapColor)
     ? color
@@ -87,7 +91,14 @@ export function Keyboard({
             (j === 0 && i === 0) || label === "Enter" || label === "●";
           const mod =
             label.length > 1 || side || (r === 4 && label !== "_") || r === -1;
-          const ink = dark || accent ? "#fff8ee" : "#302d29";
+          const shade = palette?.[accent ? 2 : mod ? 1 : 0];
+          const ink = shade
+            ? parseInt(shade.slice(3, 5), 16) > 145
+              ? "#302d29"
+              : "#fff8ee"
+            : dark || accent
+              ? "#fff8ee"
+              : "#302d29";
           return (
             label && (
               <g
@@ -99,7 +110,8 @@ export function Keyboard({
                   height="18"
                   rx="2.6"
                   fill={
-                    accent
+                    shade ??
+                    (accent
                       ? "#ea6023"
                       : dark
                         ? mod
@@ -107,7 +119,7 @@ export function Keyboard({
                           : "#383736"
                         : mod
                           ? "#c4bfb3"
-                          : "#f7f1e5"
+                          : "#f7f1e5")
                   }
                 />
                 <rect width={width} height="18" rx="2.6" fill="#211e1930" />
@@ -118,7 +130,8 @@ export function Keyboard({
                   height="14.7"
                   rx="2.3"
                   fill={
-                    accent
+                    shade ??
+                    (accent
                       ? accentColor
                       : dark
                         ? mod
@@ -126,7 +139,7 @@ export function Keyboard({
                           : "#383736"
                         : mod
                           ? "#d4cfc3"
-                          : "#fffaf0"
+                          : "#fffaf0")
                   }
                 />
                 <text

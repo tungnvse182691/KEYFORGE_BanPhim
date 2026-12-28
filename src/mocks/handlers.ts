@@ -9,6 +9,7 @@ import {
 } from "../lib/types";
 import { products, presets } from "./data";
 
+import { studioFromId, studioDescription } from "../lib/studio";
 const orders = new Map<string, Order>();
 const storageKey = (id: string) => "keyforge:order:" + id;
 const wait = () => delay(300 + Math.floor(Math.random() * 401));
@@ -51,13 +52,18 @@ export const handlers = [
     const counts = new Map<string, number>();
     const items: CartItem[] = [];
     for (const item of parsed.data.items) {
-      const product = products.find((p) => p.id === item.product.id);
+      const studio = studioFromId(item.product.id);
+      const product = studio ?? products.find((p) => p.id === item.product.id);
       if (!product) return error("Sản phẩm không còn trong cửa hàng.");
       const quantity = (counts.get(product.id) ?? 0) + item.quantity;
       if (quantity > product.stock)
         return error(product.name + " không đủ hàng.");
       counts.set(product.id, quantity);
-      items.push({ ...item, product });
+      items.push({
+        ...item,
+        product,
+        configuration: studio ? studioDescription(studio) : item.configuration,
+      });
     }
     const id = "KF-" + Date.now();
     const order: Order = {

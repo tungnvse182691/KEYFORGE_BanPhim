@@ -1,0 +1,134 @@
+.anatomy {
+  height: 460svh;
+  --frame: calc(100svh - var(--head));
+}
+.anatomy-frame {
+  position: sticky;
+  top: var(--head);
+  height: var(--frame);
+  display: grid;
+  grid-template-columns: 33% 67%;
+  align-items: center;
+}
+.anatomy-copy {
+  margin-left: var(--pad);
+  display: grid;
+}
+.anatomy-copy article {
+  grid-area: 1/1;
+  align-self: center;
+}
+.anatomy-copy small,
+.anatomy-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: bold 14px monospace;
+  letter-spacing: 1.3px;
+  text-transform: uppercase;
+}
+.anatomy-copy small,
+.anatomy-copy h2 span {
+  color: #e85d1f;
+}
+.anatomy-copy small span {
+  color: #766e63;
+}
+.anatomy-copy small:before {
+  content: "";
+  width: 34px;
+  height: 3px;
+  background: currentColor;
+}
+.anatomy-copy h2 {
+  font-weight: 830;
+  font-size: 4.65vw;
+  line-height: 1.06;
+  letter-spacing: -0.065em;
+  margin: 22px 0 18px;
+}
+.anatomy-copy p {
+  font-size: clamp(16px, 1.42vw, 25px);
+  color: #56514b;
+  max-width: 21em;
+  line-height: 1.55;
+}
+.anatomy-model {
+  position: relative;
+  height: 94%;
+  min-width: 0;
+}
+.anatomy-foot {
+  position: absolute;
+  bottom: 5%;
+  left: var(--pad);
+  right: var(--pad);
+  font-size: 12px;
+}
+.anatomy-track {
+  height: 2px;
+  flex: 1;
+  background: #14121022;
+  margin-left: 12px;
+}
+.anatomy-track i {
+  display: block;
+  height: 100%;
+  transform-origin: left;
+  background: #e85d1f;
+}
+.anatomy.static-view,
+.static-view .anatomy-frame {
+  height: auto;
+}
+.static-view .anatomy-frame {
+  position: relative;
+  top: auto;
+  padding: 48px 0;
+}
+.static-view .anatomy-model {
+  height: 75svh;
+}
+.static-view .anatomy-copy article {
+  grid-area: auto;
+  padding: 14px 0;
+}
+.static-view .anatomy-copy h2 {
+  font-size: clamp(24px, 2vw, 36px);
+  margin: 8px 0;
+}
+.static-view .anatomy-copy p {
+  font-size: 16px;
+}
+@media (max-width: 767px) {
+  .anatomy-frame {
+    grid-template-columns: 100%;
+    grid-template-rows: 33% 59% 8%;
+  }
+  .anatomy-copy {
+    margin-right: var(--pad);
+    align-self: end;
+  }
+  .anatomy-copy h2 {
+    font-size: min(11vw, 7svh);
+    margin: 12px 0;
+  }
+  .anatomy-copy p {
+    line-height: 1.4;
+  }
+  .anatomy-foot {
+    font-size: 10px;
+    bottom: 4%;
+  }
+  .static-view .anatomy-frame {
+    display: flex;
+    flex-direction: column-reverse;
+  }
+  .static-view .anatomy-model {
+    width: 100%;
+    height: 45svh;
+  }
+  .static-view .anatomy-copy {
+    align-self: stretch;
+  }
+}
