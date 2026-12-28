@@ -19,25 +19,25 @@ function texture(
   paint(canvas.getContext("2d")!);
   const map = new T.CanvasTexture(canvas);
   map.colorSpace = T.SRGBColorSpace;
-  map.anisotropy = 8;
+  map.anisotropy = 16;
   return map;
 }
 
 function legends(keys: Key[], palette: StudioConfig["keys"]) {
   return texture(2048, 2240, (ctx) => {
-    for (const { index, label, shade, w } of keys) {
+    for (const { index, label, shade, w, tall } of keys) {
       const color = palette[shade];
       ctx.save();
       ctx.translate((index % 8) * 256 + 128, Math.floor(index / 8) * 160 + 80);
       ctx.fillStyle = color;
       ctx.fillRect(-128, -80, 256, 160);
-      ctx.scale(224 / (w - 0.08), 128 / 0.92);
+      ctx.scale(224 / (w - 0.08), 128 / (0.92 * (tall ? 2.08 : 1)));
       ctx.fillStyle = new T.Color(color).g > 0.32 ? "#23221f" : "#fff8e9";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      const size = label.length > 1 ? (w === 1 ? 0.19 : 0.245) : 0.36;
+      const size = label.length > 1 ? (w === 1 ? 0.225 : 0.265) : 0.39;
       ctx.scale(0.01, 0.01);
-      ctx.font = "bold " + size * 100 + "px Arial";
+      ctx.font = "700 " + size * 100 + "px Arial";
       ctx.fillText(label, 0, 1, (w - 0.38) * 100);
       ctx.restore();
     }
@@ -53,15 +53,16 @@ function capGeometry(w: number, group: Key[]) {
   const steps = 5,
     stride = 4 * (steps + 1);
   const rings = [
-    [0, 0.025, 0.092, 0.36],
+    [-0.117, 0.028, 0.1, 0.22],
+    [-0.082, 0.002, 0.105, 0.43],
     [0.028, 0, 0.095, 0.57],
     [0.075, 0, 0.095, 0.72],
-    [0.416, 0.078, 0.095, 0.7],
+    [0.398, 0.066, 0.105, 0.69],
     [0.462, 0.092, 0.092, 0.98],
     [0.485, 0.112, 0.085, 1],
     [0.492, 0.14, 0.075, 1],
     [0.473, 0.22, 0.06, 1],
-    [0.459, 0.33, 0.04, 1],
+    [0.448, 0.326, 0.045, 1],
   ];
   rings.forEach(([height, inset, radius, light], ring) => {
     for (let corner = 0; corner < 4; corner++) {
@@ -89,7 +90,12 @@ function capGeometry(w: number, group: Key[]) {
     }
   });
   const top = (rings.length - 1) * stride;
-  for (let j = 1; j < stride - 1; j++) faces.push(top, top + j + 1, top + j);
+  const center = pos.length / 3;
+  pos.push(0, 0.445, 0);
+  uv.push(128 / 2048, -80 / 2240);
+  colors.push(1, 1, 1);
+  for (let j = 0; j < stride; j++)
+    faces.push(center, top + ((j + 1) % stride), top + j);
   const geometry = new T.BufferGeometry();
   geometry.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
   geometry.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
@@ -107,7 +113,39 @@ function capGeometry(w: number, group: Key[]) {
   return geometry;
 }
 
+// Grain in local coordinates stays attached to the part during orbit.
+function finish(
+  shader: Parameters<T.MeshStandardMaterial["onBeforeCompile"]>[0],
+  brushed = false,
+) {
+  shader.vertexShader =
+    "varying vec3 surfacePoint;\n" +
+    shader.vertexShader.replace(
+      "#include <begin_vertex>",
+      "#include <begin_vertex>\nsurfacePoint=position;",
+    );
+  shader.fragmentShader =
+    "varying vec3 surfacePoint;\n" +
+    shader.fragmentShader
+      .replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+vec3 grain=fract(floor(surfacePoint*vec3(${brushed ? "3.,145.,140." : "90."}))*0.1031);
+grain+=dot(grain,grain.yzx+33.33);
+float fleck=fract((grain.x+grain.y)*grain.z)-.5;
+diffuseColor.rgb*=1.+fleck*${brushed ? ".135" : ".072"};`,
+      )
+      .replace(
+        "#include <roughnessmap_fragment>",
+        "#include <roughnessmap_fragment>\nroughnessFactor+=fleck*.08;",
+      );
+}
+const brushedMetal: T.MeshStandardMaterial["onBeforeCompile"] = (shader) =>
+  finish(shader, true);
+const matte: T.MeshStandardMaterial["onBeforeCompile"] = (shader) =>
+  finish(shader);
 const patchUV: T.MeshStandardMaterial["onBeforeCompile"] = (shader) => {
+  finish(shader);
   shader.vertexShader =
     "attribute vec2 legendOffset;\n" +
     shader.vertexShader.replace(
@@ -226,10 +264,20 @@ function Dial() {
 function frame(width: number, depth: number, holes: Key[] | null) {
   const rect = (x: number, z: number, w: number, d: number) => {
     const p = new T.Shape();
-    p.moveTo(x - w / 2, z - d / 2);
-    p.lineTo(x + w / 2, z - d / 2);
-    p.lineTo(x + w / 2, z + d / 2);
-    p.lineTo(x - w / 2, z + d / 2);
+    const r = Math.min(w, d) > 1 ? 0.19 : 0.055;
+    const left = x - w / 2,
+      right = x + w / 2,
+      bottom = z - d / 2,
+      top = z + d / 2;
+    p.moveTo(left + r, bottom);
+    p.lineTo(right - r, bottom);
+    p.quadraticCurveTo(right, bottom, right, bottom + r);
+    p.lineTo(right, top - r);
+    p.quadraticCurveTo(right, top, right - r, top);
+    p.lineTo(left + r, top);
+    p.quadraticCurveTo(left, top, left, top - r);
+    p.lineTo(left, bottom + r);
+    p.quadraticCurveTo(left, bottom, left + r, bottom);
     p.closePath();
     return p;
   };
@@ -242,38 +290,54 @@ function frame(width: number, depth: number, holes: Key[] | null) {
   return shape;
 }
 
-const plateOptions = { depth: 0.125, bevelEnabled: false };
+const plateOptions = { curveSegments: 2, depth: 0.125, bevelEnabled: false };
 const bezelOptions = {
   depth: 0.78,
   bevelThickness: 0.03,
   bevelSize: 0.025,
-  bevelSegments: 2,
+  bevelSegments: 4,
 };
 
 function TouchStrip({ width, volume }: { width: number; volume: number }) {
   const length = width * 0.72;
   return (
     <group>
-      <RoundedBox args={[length + 0.42, 0.19, 0.72]} radius={0.09}>
+      <RoundedBox args={[length + 0.65, 0.11, 0.78]} radius={0.05}>
         <meshStandardMaterial
-          color="#141416"
-          metalness={0.35}
-          roughness={0.12}
+          color="#514c44"
+          roughness={0.28}
+          metalness={0.8}
         />
       </RoundedBox>
-      <mesh position-y={0.101}>
-        <boxGeometry args={[length, 0.012, 0.055]} />
-        <meshBasicMaterial color="#707071" />
-      </mesh>
-      <mesh position={[((volume / 100 - 1) * length) / 2, 0.113, 0]}>
-        <boxGeometry
-          args={[Math.max(0.001, (length * volume) / 100), 0.018, 0.075]}
+      <RoundedBox
+        args={[length + 0.51, 0.095, 0.65]}
+        radius={0.046}
+        position-y={0.018}
+      >
+        <meshPhysicalMaterial
+          color="#090b10"
+          roughness={0.22}
+          envMapIntensity={0.42}
+          clearcoat={0.48}
+          clearcoatRoughness={0.08}
         />
-        <meshBasicMaterial color="#ff5b13" toneMapped={false} />
-      </mesh>
-      <mesh position={[(volume / 100 - 0.5) * length, 0.13, 0]}>
-        <sphereGeometry args={[0.18, 24, 16]} />
-        <meshBasicMaterial color="#ff5910" toneMapped={false} />
+      </RoundedBox>
+      {Array.from({ length: 25 }, (_, i) => (
+        <mesh
+          key={i}
+          position={[(i / 24 - 0.5) * length, 0.067, 0]}
+          rotation-x={-Math.PI / 2}
+        >
+          <planeGeometry args={[0.037, i % 6 === 0 ? 0.21 : 0.09]} />
+          <meshBasicMaterial color="#777775" />
+        </mesh>
+      ))}
+      <mesh
+        position={[(volume / 100 - 0.5) * length, 0.072, 0]}
+        rotation-x={-Math.PI / 2}
+      >
+        <circleGeometry args={[0.16, 32]} />
+        <meshBasicMaterial color={[3.6, 0.21, 0.007]} toneMapped={false} />
       </mesh>
     </group>
   );
@@ -319,7 +383,15 @@ function Screen({ volume }: { volume: number }) {
       </RoundedBox>
       <mesh rotation-x={-Math.PI / 2} position-y={0.13}>
         <planeGeometry args={[3.98, 1.47]} />
-        <meshBasicMaterial map={map} toneMapped={false} />
+        <meshPhysicalMaterial
+          color="#08090a"
+          emissive="white"
+          emissiveMap={map}
+          emissiveIntensity={1.65}
+          roughness={0.15}
+          clearcoat={1}
+          clearcoatRoughness={0.1}
+        />
       </mesh>
     </group>
   );
@@ -379,20 +451,25 @@ export default function Keyboard3D({
     rest = config?.rest ?? "off";
   const shell = {
     color: body,
-    onBeforeCompile: woodUV,
+    onBeforeCompile:
+      config?.material === "wood"
+        ? woodUV
+        : config?.material === "plastic"
+          ? matte
+          : brushedMetal,
     map: config?.material === "wood" ? wood : null,
     metalness:
       config?.material === "wood"
         ? 0
         : config?.material === "plastic"
           ? 0.03
-          : 0.43,
+          : 0.65,
     roughness:
       config?.material === "wood"
         ? 0.72
         : config?.material === "plastic"
-          ? 0.24
-          : 0.39,
+          ? 0.61
+          : 0.32,
   };
   const rail =
     screen || control === "touch" || (control === "dial" && layout !== "75%");
@@ -432,6 +509,40 @@ export default function Keyboard3D({
   return (
     <group ref={stack}>
       <group name="case">
+        {[-1, 1].flatMap((x) =>
+          [-1, 1].map((z) => (
+            <RoundedBox
+              key={x + "," + z}
+              args={[1.75, 0.13, 0.6]}
+              radius={0.06}
+              position={[x * (width / 2 - 1.5), -0.998, z * (depth / 2 - 0.65)]}
+            >
+              <meshStandardMaterial color="#252423" roughness={0.8} />
+            </RoundedBox>
+          )),
+        )}
+        <group
+          position={[
+            -width * 0.31,
+            -0.43,
+            -depth / 2 - (rail ? railDepth + 0.03 : 0),
+          ]}
+        >
+          <RoundedBox args={[0.94, 0.39, 0.05]} radius={0.024}>
+            <meshStandardMaterial
+              color="#999691"
+              metalness={0.78}
+              roughness={0.24}
+            />
+          </RoundedBox>
+          <RoundedBox args={[0.81, 0.27, 0.055]} radius={0.026}>
+            <meshStandardMaterial color="#101011" />
+          </RoundedBox>
+          <mesh position-z={-0.031}>
+            <boxGeometry args={[0.55, 0.048, 0.018]} />
+            <meshStandardMaterial color="#74716d" />
+          </mesh>
+        </group>
         {rest !== "off" && (
           <RoundedBox
             args={[width, rest === "wood" ? 0.72 : 0.94, 3.25]}
@@ -451,6 +562,8 @@ export default function Keyboard3D({
         {rail && (
           <group position={[0, 0, -depth / 2 - railDepth / 2 + 0.03]}>
             <RoundedBox
+              castShadow
+              receiveShadow
               args={[width, 1.15, railDepth + 0.12]}
               position-y={-0.365}
               radius={0.13}
@@ -463,7 +576,7 @@ export default function Keyboard3D({
               </group>
             )}
             {control === "touch" && (
-              <group position={[screen ? -2.22 : 0, 0.28, 0]}>
+              <group position={[screen ? -2.22 : 0, 0.165, 0]}>
                 <TouchStrip
                   width={screen ? width - 5 : width}
                   volume={volume ?? 50}
@@ -486,7 +599,12 @@ export default function Keyboard3D({
         >
           <meshStandardMaterial {...shell} />
         </RoundedBox>
-        <mesh rotation-x={-Math.PI / 2} position-y={-0.48}>
+        <mesh
+          castShadow
+          receiveShadow
+          rotation-x={-Math.PI / 2}
+          position-y={-0.48}
+        >
           <extrudeGeometry args={[bezel, bezelOptions]} />
           <meshStandardMaterial {...shell} />
         </mesh>
@@ -516,11 +634,11 @@ export default function Keyboard3D({
       <group name="switches">
         <Batch group={keys} y={0.055}>
           <boxGeometry args={[0.66, 0.37, 0.66]} />
-          <meshStandardMaterial color={stem} roughness={0.32} />
+          <meshStandardMaterial color="#29292a" roughness={0.53} />
         </Batch>
         <Batch group={keys} y={0.285}>
           <boxGeometry args={[0.56, 0.115, 0.56]} />
-          <meshStandardMaterial color="#dfd6c3" roughness={0.39} />
+          <meshStandardMaterial color="#464441" roughness={0.39} />
         </Batch>
         {[0, Math.PI / 2].map((angle) => (
           <Batch key={angle} group={keys} y={0.39}>
@@ -540,7 +658,8 @@ export default function Keyboard3D({
         >
           <extrudeGeometry args={[plate, plateOptions]} />
           <meshStandardMaterial
-            color="#b8b5ad"
+            onBeforeCompile={brushedMetal}
+            color="#777571"
             metalness={0.55}
             roughness={0.36}
           />
@@ -554,7 +673,7 @@ export default function Keyboard3D({
               map={atlas}
               onBeforeCompile={patchUV}
               vertexColors
-              roughness={0.72}
+              roughness={0.64}
             />
           </Batch>
         ))}

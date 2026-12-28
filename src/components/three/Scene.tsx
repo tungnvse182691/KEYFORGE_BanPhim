@@ -3,8 +3,6 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
   ContactShadows,
   OrbitControls,
-  Environment,
-  Lightformer,
   AdaptiveDpr,
   PerformanceMonitor,
 } from "@react-three/drei";
@@ -15,7 +13,14 @@ import {
   ToneMapping,
 } from "@react-three/postprocessing";
 import { ToneMappingMode } from "postprocessing";
-import { CanvasTexture, Group, MathUtils } from "three";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import {
+  ACESFilmicToneMapping,
+  PMREMGenerator,
+  CanvasTexture,
+  Group,
+  MathUtils,
+} from "three";
 import type { StudioConfig } from "../../lib/studio";
 import Keyboard3D, { layouts, StageKeys } from "./Keyboard3D";
 function useMedia(query: string) {
@@ -30,23 +35,21 @@ function useMedia(query: string) {
 }
 // One local lighting capture per canvas, including when the network is offline.
 const StudioLight = memo(function StudioLight() {
-  return (
-    <Environment resolution={64} frames={1} environmentIntensity={0.32}>
-      <color attach="background" args={["#9a9790"]} />
-      <Lightformer
-        position={[0, 5, 0]}
-        rotation-x={Math.PI / 2}
-        scale={[10, 6, 1]}
-        intensity={2}
-      />
-      <Lightformer
-        position={[-5, 1, 0]}
-        rotation-y={Math.PI / 2}
-        scale={[8, 2, 1]}
-        intensity={3}
-      />
-    </Environment>
-  );
+  const { scene, gl } = useThree();
+  useEffect(() => {
+    const room = new RoomEnvironment();
+    const generator = new PMREMGenerator(gl);
+    const target = generator.fromScene(room, 0.035);
+    scene.environment = target.texture;
+    scene.environmentIntensity = 0.37;
+    room.dispose();
+    generator.dispose();
+    return () => {
+      scene.environment = null;
+      target.dispose();
+    };
+  }, [gl, scene]);
+  return null;
 });
 
 // A baked contact shadow follows the case as the stack opens. Keeping it in
@@ -57,23 +60,34 @@ function CaseShadow({ width, depth }: { width: number; depth: number }) {
     canvas.width = 512;
     canvas.height = 256;
     const ctx = canvas.getContext("2d")!;
-    ctx.filter = "blur(18px)";
+    ctx.filter = "blur(13px)";
     ctx.fillStyle = "white";
     ctx.fillRect(57, 52, 398, 152);
     return new CanvasTexture(canvas);
   }, []);
   useEffect(() => () => map.dispose(), [map]);
   return (
-    <mesh rotation-x={-Math.PI / 2}>
-      <planeGeometry args={[width * 1.25, depth * 1.58]} />
-      <meshBasicMaterial
-        map={map}
-        color="#382618"
-        transparent
-        opacity={0.33}
-        depthWrite={false}
-      />
-    </mesh>
+    <>
+      <mesh receiveShadow rotation-x={-Math.PI / 2} position-y={-0.01}>
+        <planeGeometry args={[width * 2.2, depth * 3.5]} />
+        <shadowMaterial
+          transparent
+          opacity={0.14}
+          color="#342011"
+          depthWrite={false}
+        />
+      </mesh>
+      <mesh rotation-x={-Math.PI / 2}>
+        <planeGeometry args={[width * 1.25, depth * 1.58]} />
+        <meshBasicMaterial
+          map={map}
+          color="#382618"
+          transparent
+          opacity={0.42}
+          depthWrite={false}
+        />
+      </mesh>
+    </>
   );
 }
 type SceneProps = {
@@ -188,7 +202,7 @@ function Product({
       : MathUtils.lerp((stack.current.scale.x * prevSpan.current) / span, 1, k);
     prevSpan.current = span;
     stack.current.position.y = -rise / 2;
-    floor.current.position.y = -rise / 2 - 1.42;
+    floor.current.position.y = -rise / 2 - 1.065;
     const elevation = Math.atan2(
       camera.position.y,
       Math.hypot(camera.position.x, camera.position.z),
@@ -224,11 +238,10 @@ function Product({
           enableZoom={false}
           enableDamping={!still}
           regress
-          dampingFactor={0.09}
-          minPolarAngle={0.17}
-          maxPolarAngle={1.39}
-          minAzimuthAngle={-1.05}
-          maxAzimuthAngle={1.05}
+          dampingFactor={0.17}
+          minPolarAngle={0.13}
+          maxPolarAngle={1.16}
+          rotateSpeed={0.63}
           onStart={() => {
             touched.current = true;
           }}
@@ -282,19 +295,51 @@ export default function Scene(props: SceneProps) {
     still = useMedia("(prefers-reduced-motion: reduce)");
   const coarse = useMedia("(pointer: coarse)");
   const [slow, setSlow] = useState(() => navigator.hardwareConcurrency <= 4);
-  const dpr = slow ? 1 : MathUtils.clamp(window.devicePixelRatio, 1, 1.75);
+  const dpr = slow
+    ? 1
+    : MathUtils.clamp(
+        window.devicePixelRatio,
+        wide && !coarse ? 1.25 : 1,
+        1.75,
+      );
+  const studio = props.mode === "studio";
+  const desk = useMemo(() => {
+    if (!studio) return undefined;
+    const tile = document.createElement("canvas");
+    tile.width = tile.height = 160;
+    const c = tile.getContext("2d")!;
+    for (let i = 0; i < 25600; i++) {
+      c.fillStyle = i % 2 ? "#502907" : "#fff";
+      c.globalAlpha = 0.028 * (0.5 + 0.5 * Math.sin(i * i));
+      c.fillRect(i % 160, Math.floor(i / 160), 1, 1);
+    }
+    return "url(" + tile.toDataURL() + ")";
+  }, [studio]);
   const [mounted, setMounted] = useState(false);
   useEffect(() => {
     if (visible) setMounted(true);
   }, [visible]);
   return (
     <div
-      style={{ width: "100%", height: "100%" }}
+      style={{ position: "relative", width: "100%", height: "100%" }}
       ref={container}
       data-key-count={layouts[props.config?.layout ?? "75%"].keys.length}
     >
+      {desk && (
+        <div
+          aria-hidden
+          style={{
+            position: "absolute",
+            inset: 0,
+            pointerEvents: "none",
+            backgroundImage: desk,
+            maskImage: "radial-gradient(ellipse,#000 42%,transparent 72%)",
+          }}
+        />
+      )}
       {mounted && (
         <Canvas
+          shadows={studio}
           orthographic
           camera={{ position: [0, 22, 18], zoom: 35, near: 0.1, far: 200 }}
           dpr={props.mode === "login" ? Math.min(dpr, 1.5) : dpr}
@@ -302,12 +347,31 @@ export default function Scene(props: SceneProps) {
           frameloop={!visible ? "never" : still ? "demand" : "always"}
           onCreated={({ gl }) => {
             gl.setClearColor(0, 0);
+            gl.toneMapping = ACESFilmicToneMapping;
+            gl.toneMappingExposure = 0.98;
           }}
           gl={{ alpha: true, antialias: true }}
         >
-          <hemisphereLight intensity={0.55} groundColor="#bcafa0" />
-          <directionalLight position={[-8, 14, 6]} intensity={1.45} />
-          <directionalLight position={[6, 4, -6]} intensity={0.35} />
+          <hemisphereLight intensity={0.34} groundColor="#bcafa0" />
+          <directionalLight
+            castShadow={studio}
+            position={[-12, 24, 9]}
+            color="#fff4e7"
+            intensity={2.05}
+            shadow-mapSize={wide && !coarse ? [2048, 2048] : [1024, 1024]}
+            shadow-camera-left={-16}
+            shadow-camera-right={16}
+            shadow-camera-top={16}
+            shadow-camera-bottom={-16}
+            shadow-normalBias={0.025}
+            shadow-bias={-0.00012}
+            shadow-radius={7}
+          />
+          <directionalLight
+            position={[6, 4, -6]}
+            intensity={0.54}
+            color="#e4eeff"
+          />
           <StudioLight />
           {props.mode === "login" && (
             <directionalLight
@@ -323,9 +387,9 @@ export default function Scene(props: SceneProps) {
           {slow ? <CappedDpr /> : <AdaptiveDpr />}
           {wide && !coarse && !slow && (
             <EffectComposer multisampling={2}>
-              <Bloom intensity={0.025} luminanceThreshold={0.93} />
+              <Bloom intensity={0.08} luminanceThreshold={1.02} />
               <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
-              <Vignette offset={0.4} darkness={0.12} />
+              <Vignette offset={0.4} darkness={0.16} />
             </EffectComposer>
           )}
         </Canvas>
