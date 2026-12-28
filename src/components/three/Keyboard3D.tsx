@@ -349,15 +349,16 @@ function Screen({ volume }: { volume: number }) {
         c.fillStyle = "#080c10";
         c.fillRect(0, 0, 512, 192);
         c.fillStyle = "#ff702d";
-        c.font = "bold 54px Arial";
-        c.fillText("KEYFORGE", 22, 65);
+        c.font = "bold 64px Arial";
+        c.fillText("KEYFORGE", 16, 68);
         c.fillStyle = "#fff";
-        c.font = "bold 66px Arial";
-        c.fillText(volume + "%", 108, 158);
-        c.font = "bold 45px Arial";
-        c.fillText("92%", 363, 153);
+        c.font = "bold 76px Arial";
+        c.fillText(volume + "%", 102, 170);
+        c.font = "bold 62px Arial";
+        c.fillText("92%", 349, 166);
         c.fillStyle = "#94e2ab";
-        c.fillRect(368, 29, 108, 32);
+        c.fillRect(386, 24, 94, 40);
+        c.fillRect(484, 34, 9, 20);
         c.fillStyle = "#fff";
         c.beginPath();
         c.moveTo(24, 113);
@@ -377,17 +378,18 @@ function Screen({ volume }: { volume: number }) {
   );
   useLayoutEffect(() => () => map.dispose(), [map]);
   return (
-    <group rotation-x={0.24}>
-      <RoundedBox args={[4.18, 0.25, 1.62]} radius={0.12}>
+    <group>
+      <RoundedBox args={[3.36, 0.12, 1.32]} radius={0.055} position-y={-0.054}>
         <meshStandardMaterial color="#111215" roughness={0.12} />
       </RoundedBox>
-      <mesh rotation-x={-Math.PI / 2} position-y={0.13}>
-        <planeGeometry args={[3.98, 1.47]} />
+      <mesh rotation-x={-Math.PI / 2} position-y={0.008}>
+        <planeGeometry args={[3.24, 1.2]} />
         <meshPhysicalMaterial
           color="#08090a"
           emissive="white"
           emissiveMap={map}
-          emissiveIntensity={1.65}
+          emissiveIntensity={1.35}
+          envMapIntensity={0.18}
           roughness={0.15}
           clearcoat={1}
           clearcoatRoughness={0.1}
@@ -473,7 +475,7 @@ export default function Keyboard3D({
   };
   const rail =
     screen || control === "touch" || (control === "dial" && layout !== "75%");
-  const railDepth = screen ? 1.92 : 1.04;
+  const railDepth = screen ? 1.64 : 1.04;
   const stem = { Linear: "#e74622", Tactile: "#995329", Clicky: "#238cdb" }[
     config?.switch ?? "Linear"
   ];
@@ -571,7 +573,7 @@ export default function Keyboard3D({
               <meshStandardMaterial {...shell} />
             </RoundedBox>
             {screen && (
-              <group position={[width / 2 - 2.45, 0.53, 0]}>
+              <group position={[width / 2 - 2.02, 0.21, 0]}>
                 <Screen volume={volume ?? 60} />
               </group>
             )}
@@ -584,7 +586,9 @@ export default function Keyboard3D({
               </group>
             )}
             {control === "dial" && layout !== "75%" && (
-              <group position={[width / 2 - 8.34 - (screen ? 4.7 : 0), 0, 2.6]}>
+              <group
+                position={[width / 2 - 8.34 - (screen ? 3.88 : 0), 0, 2.6]}
+              >
                 <Dial />
               </group>
             )}

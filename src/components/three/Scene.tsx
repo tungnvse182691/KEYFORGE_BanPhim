@@ -116,7 +116,7 @@ function Product({
   const front = config?.rest && config.rest !== "off" ? 3.7 : 0;
   const back =
     config?.display === "on"
-      ? 1.92
+      ? 1.64
       : volume !== undefined &&
           (config?.control === "touch" ||
             (config?.control === "dial" && config.layout !== "75%"))
