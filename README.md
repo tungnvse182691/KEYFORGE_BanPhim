@@ -9,7 +9,7 @@ Chạy `npm run typecheck` để kiểm tra kiểu và `npm run build` để t�
 
 ## Dữ liệu dùng thử
 
-Khi phát triển, MSW mô phỏng API. Đơn hàng nằm trong localStorage của trình duyệt.
+MSW mặc định mô phỏng API cả khi phát triển và khi triển khai bản dùng thử. Đơn hàng nằm trong localStorage của trình duyệt.
 Chỉ nhập dữ liệu giả. Ảnh tham khảo tải trực tiếp từ Unsplash.
 
 Ở /login, dùng admin@keyforge.test hoặc khach@keyforge.test với mật khẩu
@@ -18,8 +18,10 @@ Chỉ nhập dữ liệu giả. Ảnh tham khảo tải trực tiếp từ Unspl
 
 ## Triển khai
 
-Bản build mặc định cần máy chủ API cùng nguồn. Đặt VITE_MOCK=false để thử
-máy chủ thật khi phát triển. Không bật VITE_MOCK=true trên website thật.
+Bản dùng thử trên Vercel chạy qua HTTPS và dùng `public/mockServiceWorker.js`.
+Để kiểm tra tại máy, chạy `npm run build` rồi `npx vite preview`.
+Khi kết nối máy chủ API thật cùng nguồn, đặt `VITE_MOCK=false` trước khi
+dựng lại ứng dụng và bảo đảm các đường dẫn `/api/` được chuyển tới máy chủ.
 Máy chủ phải xác thực phiên, kiểm tra quyền từng đơn và từng yêu cầu quản trị.
 Các tài khoản mẫu và chặn tuyến phía trình duyệt chỉ phục vụ demo.
 Xem hợp đồng API trong src/lib/api.ts và src/lib/auth.ts.
