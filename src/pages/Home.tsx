@@ -47,103 +47,104 @@ function Orbit() {
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     if (reduced) return;
-    const el = ref.current!,
-      img = el.querySelector("img")!;
-    let pos = 15,
-      velocity = 0,
-      lastX = 0,
-      lastTime = 0,
-      auto = true,
-      pointer = -1,
-      raf = 0,
-      closed = false,
-      display = 15;
-    const frames = new Map<number, HTMLImageElement>();
+    const el = ref.current!;
+    const canvas = el.querySelector("canvas")!;
+    const ctx = canvas.getContext("2d", {
+      alpha: false,
+      desynchronized: true,
+    })!;
+    const width = Math.min(
+      1440,
+      Math.ceil((el.clientWidth * devicePixelRatio) / 4) * 4,
+    );
+    canvas.hidden = true;
+    canvas.width = width;
+    canvas.height = (width * 3) / 4;
+    const frames = new Map<number, ImageBitmap>();
     const queue = Array.from({ length: 49 }, (_, i) => i).sort(
       (a, b) => Math.abs(a - 15) - Math.abs(b - 15),
     );
-    function load() {
-      if (closed || !queue.length) return;
-      const index = queue.shift()!;
-      const frame = new Image();
-      frame.onload = () => {
-        frames.set(index, frame);
-        draw();
-        load();
-      };
-      frame.onerror = load;
-      frame.src = orbitUrl(index);
+    let pos = 15,
+      shown = 15,
+      velocity = 0,
+      lastX = 0,
+      lastTime = 0,
+      pointer = -1,
+      raf = 0,
+      closed = false;
+    let prev = performance.now();
+    function schedule() {
+      if (!raf && !closed) raf = requestAnimationFrame(tick);
     }
-    function draw() {
-      if (closed) return;
-      let nearest = display;
-      for (const n of frames.keys())
-        if (Math.abs(n - pos) < Math.abs(nearest - pos)) nearest = n;
-      if (nearest !== display) {
-        display = nearest;
-        img.src = orbitUrl(display);
+    async function load() {
+      while (!closed && queue.length) {
+        const i = queue.shift()!;
+        try {
+          const response = await fetch(orbitUrl(i));
+          if (!response.ok || closed) continue;
+          const bitmap = await createImageBitmap(await response.blob(), {
+            resizeWidth: width,
+            resizeHeight: canvas.height,
+            resizeQuality: "medium",
+          });
+          if (closed) {
+            bitmap.close();
+            return;
+          }
+          frames.set(i, bitmap);
+          schedule();
+        } catch {
+          // Giữ khung gần nhất nếu một ảnh không tải được.
+        }
       }
     }
-    function moveTo(n: number) {
-      pos = Math.max(0, Math.min(48, n));
-      draw();
-    }
-    const start = performance.now();
-    let prev = start;
     function tick(now: number) {
-      const dt = Math.min(50, now - prev);
+      raf = 0;
+      const dt = Math.max(0, Math.min(50, now - prev));
       prev = now;
-      if (auto) moveTo(15 + 4 * Math.sin((now - start) / 1750));
-      else {
-        moveTo(pos + velocity * dt);
+      if (pointer === -1) {
+        pos = Math.max(0, Math.min(48, pos + velocity * dt));
         velocity *= Math.exp(-dt / 110);
-        if (Math.abs(velocity) < 0.0005) return;
       }
-      raf = requestAnimationFrame(tick);
+      let nearest = shown;
+      for (const index of frames.keys()) {
+        if (Math.abs(index - pos) < Math.abs(nearest - pos)) nearest = index;
+      }
+      if (nearest !== shown) {
+        ctx.drawImage(frames.get(nearest)!, 0, 0);
+        canvas.hidden = false;
+        shown = nearest;
+      }
+      if (pointer === -1 && Math.abs(velocity) > 0.0005) schedule();
     }
     function down(e: PointerEvent) {
       if (!e.isPrimary || e.button !== 0) return;
-      auto = false;
-      cancelAnimationFrame(raf);
       pointer = e.pointerId;
       el.setPointerCapture(pointer);
       velocity = 0;
       lastX = e.clientX;
       lastTime = e.timeStamp;
-      el.style.removeProperty("--tilt");
     }
     function move(e: PointerEvent) {
-      if (e.pointerId !== pointer) {
-        if (e.pointerType === "mouse" && pointer === -1)
-          el.style.setProperty(
-            "--tilt",
-            ((e.clientX - el.getBoundingClientRect().left) / el.clientWidth -
-              0.5) *
-              3 +
-              "deg",
-          );
-        return;
-      }
+      if (e.pointerId !== pointer) return;
       const delta = ((e.clientX - lastX) * 58) / el.clientWidth;
       velocity = Math.max(
         -0.045,
         Math.min(0.045, delta / Math.max(8, e.timeStamp - lastTime)),
       );
-      moveTo(pos + delta);
+      pos = Math.max(0, Math.min(48, pos + delta));
       lastX = e.clientX;
       lastTime = e.timeStamp;
+      schedule();
     }
     function up(e: PointerEvent) {
-      if (pointer !== e.pointerId) return;
+      if (e.pointerId !== pointer) return;
       pointer = -1;
       prev = performance.now();
-      if (e.type === "pointerup" && e.timeStamp - lastTime < 90)
-        raf = requestAnimationFrame(tick);
+      if (e.type !== "pointerup" || e.timeStamp - lastTime >= 90) velocity = 0;
+      schedule();
     }
-    load();
-    load();
-    load();
-    raf = requestAnimationFrame(tick);
+    for (let i = 0; i < 4; i++) void load();
     el.addEventListener("pointerdown", down);
     el.addEventListener("pointermove", move);
     el.addEventListener("pointerup", up);
@@ -155,21 +156,18 @@ function Orbit() {
       el.removeEventListener("pointermove", move);
       el.removeEventListener("pointerup", up);
       el.removeEventListener("pointercancel", up);
-      img.src = orbitUrl(15);
+      frames.forEach((frame) => frame.close());
     };
   }, [reduced]);
   return (
-    <figure
-      ref={ref}
-      className="orbit"
-      onPointerLeave={(e) => e.currentTarget.style.removeProperty("--tilt")}
-    >
+    <figure ref={ref} className="orbit">
       <img
         draggable={false}
         src={orbitUrl(15)}
         fetchPriority="high"
         alt="Bàn phím KEYFORGE màu kem với phím nhấn cam"
       />
+      {!reduced && <canvas aria-hidden="true" />}
       {!reduced && <figcaption>↔　Kéo để xoay</figcaption>}
     </figure>
   );

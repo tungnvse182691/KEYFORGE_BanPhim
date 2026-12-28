@@ -44,7 +44,7 @@ export default function Anatomy() {
       for (let i = 0; i <= 96; i += stride) if (i % step === 0) pending.add(i);
     }
     let target = 0,
-      shown = -1,
+      shown = 0,
       raf = 0,
       closed = false,
       active = 0;
@@ -71,14 +71,18 @@ export default function Anatomy() {
         const img = new Image();
         active++;
         img.fetchPriority = index === 0 ? "high" : "low";
-        img.onload = img.onerror = () => {
+        img.src = "/cinema/" + String(index).padStart(3, "0") + ".webp";
+        img.decode().then(
+          () => finish(true),
+          () => finish(false),
+        );
+        function finish(ok: boolean) {
           if (closed) return;
           active--;
-          if (img.naturalWidth) ready.set(index, img);
+          if (ok) ready.set(index, img);
           paint();
           load();
-        };
-        img.src = "/cinema/" + String(index).padStart(3, "0") + ".webp";
+        }
       }
       if (!active) loading.hidden = true;
     }
@@ -112,11 +116,21 @@ export default function Anatomy() {
       loading.hidden = !active;
     }, 1200);
     update();
-    load();
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          observer.disconnect();
+          load();
+        }
+      },
+      { rootMargin: "0px 0px -10% 0px" },
+    );
+    observer.observe(section);
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
     return () => {
       closed = true;
+      observer.disconnect();
       clearTimeout(timer);
       cancelAnimationFrame(raf);
       window.removeEventListener("scroll", schedule);

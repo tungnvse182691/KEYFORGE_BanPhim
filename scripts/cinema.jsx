@@ -88,11 +88,13 @@ diffuseColor.rgb*=.93+.14*fract((seed.x+seed.y)*seed.z);`,
         layer.position.y = y;
         y += gaps[j] || 0;
       });
-      const angle = orbit ? ((24 - i) * Math.PI) / 60 : 0.46 - 0.58 * p,
+      const angle = orbit ? ((24 - i) * Math.PI) / 60 : (9 * Math.PI) / 60,
         elevation = orbit
           ? 0.82 - 0.15 * Math.abs((24 - i) / 24)
-          : 0.84 - 0.59 * p;
-      const half = orbit ? 10.55 : 10.45 + 1.3 * p * p;
+          : 0.82 - 0.15 * (9 / 24);
+      const half = orbit
+        ? 10.55
+        : 10.55 + 3.65 * T.MathUtils.smoothstep(p, 0.08, 1);
       Object.assign(camera, {
         left: -half,
         right: half,
@@ -142,7 +144,7 @@ diffuseColor.rgb*=.93+.14*fract((seed.x+seed.y)*seed.z);`,
       c.fillStyle = mask;
       c.fillRect(0, 0, w, h);
       ctx.drawImage(edge, 0, 0);
-      let q = 0.91,
+      let q = orbit ? 0.91 : 0.86,
         data;
       do {
         data = out.toDataURL("image/webp", q);

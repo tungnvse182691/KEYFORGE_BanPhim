@@ -135,6 +135,7 @@
   }
 }
 .hero figure img,
+.hero figure canvas,
 .anatomy-model img,
 .anatomy-model canvas {
   position: absolute;
@@ -152,10 +153,4 @@
   bottom: 7%;
   right: 8%;
   color: #665d53;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .hero figure img {
-    transform: rotate(var(--tilt, 0deg));
-    transition: transform 0.35s ease-out;
-  }
 }

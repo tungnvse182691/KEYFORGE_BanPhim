@@ -17,3 +17,20 @@
     cursor: grabbing;
   }
 }
+
+.hero .orbit canvas {
+  mask-image: none;
+  pointer-events: none;
+  will-change: transform;
+}
+@media (min-width: 768px) {
+  .hero .orbit {
+    right: 1%;
+    transform: translateY(-50%);
+  }
+}
+@media (max-width: 767px) {
+  .hero .orbit {
+    top: auto;
+  }
+}
