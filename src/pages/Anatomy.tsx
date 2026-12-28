@@ -1,19 +1,6 @@
-import {
-  lazy,
-  Suspense,
-  useLayoutEffect,
-  useRef,
-  useSyncExternalStore,
-} from "react";
-import { Link } from "react-router-dom";
-import { ArrowUpRight, ArrowDown } from "lucide-react";
-import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import Fallback from "../components/ui/Fallback";
+import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import { ArrowDown } from "lucide-react";
 import "./anatomy.css";
-
-gsap.registerPlugin(ScrollTrigger);
-const Scene = lazy(() => import("../components/three/Scene"));
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 function subscribe(update: () => void) {
   reduced.addEventListener("change", update);
@@ -27,55 +14,115 @@ const layers = [
   ["Vỏ nhôm", "Nguyên khối, nặng tay, bền bỉ."],
 ];
 
-export default function Anatomy({ supported }: { supported: boolean }) {
-  const reduce = useSyncExternalStore(subscribe, () => reduced.matches);
-  const staticView = reduce || !supported;
+export default function Anatomy() {
+  const staticView = useSyncExternalStore(subscribe, () => reduced.matches);
   const root = useRef<HTMLElement>(null);
-  const progress = useRef(staticView ? 0.8 : 0);
   useLayoutEffect(() => {
-    if (staticView) {
-      progress.current = 0.8;
-      return;
-    }
+    if (staticView) return;
     const section = root.current!;
     const frame = section.querySelector<HTMLElement>(".anatomy-frame")!;
-    const ctx = gsap.context(() => {
-      const timeline = gsap.timeline({
-        defaults: { ease: "none" },
-        scrollTrigger: {
-          trigger: section,
-          start: () => "top top+=" + parseFloat(getComputedStyle(frame).top),
-          end: () => "+=" + (section.offsetHeight - frame.clientHeight),
-          invalidateOnRefresh: true,
-          scrub: 0.32,
-        },
-      });
-      timeline
-        .fromTo(progress, { current: 0 }, { current: 1, duration: 1 }, 0)
-        .fromTo(
-          ".anatomy-track i",
-          { scaleX: 0 },
-          { scaleX: 1, duration: 1 },
-          0,
+    const canvas = section.querySelector("canvas")!;
+    const ctx = canvas.getContext("2d")!;
+    const loading = section.querySelector<HTMLElement>(".anatomy-model small")!;
+    const track = section.querySelector<HTMLElement>(".anatomy-track i")!;
+    const copy = section.querySelectorAll<HTMLElement>("article");
+    const connection = (
+      navigator as Navigator & {
+        connection?: { saveData?: boolean; effectiveType?: string };
+      }
+    ).connection;
+    const step =
+      connection?.saveData || connection?.effectiveType?.includes("2g")
+        ? 4
+        : matchMedia("(max-width:767px)").matches
+          ? 3
+          : 1;
+    const ready = new Map<number, HTMLImageElement>();
+    // Cover the whole timeline first, then fill the gaps in progressively finer passes.
+    const pending = new Set<number>();
+    for (let stride = 96; stride >= 1; stride = Math.floor(stride / 2)) {
+      for (let i = 0; i <= 96; i += stride) if (i % step === 0) pending.add(i);
+    }
+    let target = 0,
+      shown = -1,
+      raf = 0,
+      closed = false,
+      active = 0;
+    function paint() {
+      let nearest = shown;
+      for (const index of ready.keys())
+        if (
+          nearest < 0 ||
+          Math.abs(target - index) < Math.abs(target - nearest)
+        )
+          nearest = index;
+      if (nearest !== shown) {
+        ctx.drawImage(ready.get(nearest)!, 0, 0);
+        shown = nearest;
+      }
+    }
+    function load() {
+      if (closed) return;
+      while (active < 3 && pending.size) {
+        const index = pending.has(target)
+          ? target
+          : pending.values().next().value!;
+        pending.delete(index);
+        const img = new Image();
+        active++;
+        img.fetchPriority = index === 0 ? "high" : "low";
+        img.onload = img.onerror = () => {
+          if (closed) return;
+          active--;
+          if (img.naturalWidth) ready.set(index, img);
+          paint();
+          load();
+        };
+        img.src = "/cinema/" + String(index).padStart(3, "0") + ".webp";
+      }
+      if (!active) loading.hidden = true;
+    }
+    function update() {
+      raf = 0;
+      const p = Math.max(
+        0,
+        Math.min(
+          1,
+          (parseFloat(getComputedStyle(frame).top) -
+            section.getBoundingClientRect().top) /
+            (section.offsetHeight - frame.clientHeight),
+        ),
+      );
+      target = Math.round((p * 96) / step) * step;
+      track.style.transform = "scaleX(" + p + ")";
+      copy.forEach((el, i) => {
+        const d = p * 4 - i;
+        el.style.visibility = Math.round(p * 4) === i ? "visible" : "hidden";
+        el.style.opacity = String(
+          Math.min(1, Math.max(0.15, (0.55 - Math.abs(d)) * 5)),
         );
-      const starts = [0, 0.17, 0.34, 0.535, 0.705, 0.89];
-      section.querySelectorAll(".anatomy-copy article").forEach((el, i) => {
-        if (i)
-          timeline.fromTo(
-            el,
-            { autoAlpha: 0, y: 18 },
-            { autoAlpha: 1, y: 0, duration: 0.035 },
-            starts[i],
-          );
-        if (i < layers.length)
-          timeline.to(
-            el,
-            { autoAlpha: 0, y: -18, duration: 0.035 },
-            starts[i + 1] - 0.035,
-          );
+        el.style.transform = "translateY(" + -d * 26 + "px)";
       });
-    }, section);
-    return () => ctx.revert();
+      paint();
+    }
+    function schedule() {
+      if (!raf) raf = requestAnimationFrame(update);
+    }
+    const timer = setTimeout(() => {
+      loading.hidden = !active;
+    }, 1200);
+    update();
+    load();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      closed = true;
+      clearTimeout(timer);
+      cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      copy.forEach((el) => el.removeAttribute("style"));
+    };
   }, [staticView]);
   return (
     <section
@@ -94,23 +141,18 @@ export default function Anatomy({ supported }: { supported: boolean }) {
               <p>{text}</p>
             </article>
           ))}
-          <article>
-            <h2>
-              Đến lượt bạn<span>.</span>
-            </h2>
-            <Link className="btn" to="/studio">
-              Tự cấu hình ngay <ArrowUpRight size={19} />
-            </Link>
-          </article>
         </div>
         <div className="anatomy-model">
-          <Fallback>
-            {supported && (
-              <Suspense fallback={<Fallback />}>
-                <Scene mode="scroll" progress={progress} />
-              </Suspense>
-            )}
-          </Fallback>
+          <img
+            src={staticView ? "/cinema/096.webp" : "/cinema/000.webp"}
+            alt={staticView ? "Năm lớp bàn phím KEYFORGE" : "Bàn phím KEYFORGE"}
+          />
+          {!staticView && (
+            <>
+              <canvas width="1440" height="1080" aria-hidden="true" />
+              <small hidden>Đang tải hình…</small>
+            </>
+          )}
         </div>
         {!staticView && (
           <div className="anatomy-foot">

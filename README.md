@@ -51,3 +51,9 @@ Xem hợp đồng API trong src/lib/api.ts và src/lib/auth.ts.
 | `src/mocks/` | Dữ liệu mẫu và bộ xử lý yêu cầu mô phỏng |
 | `src/store/` | Trạng thái giỏ hàng |
 | `screenshots/` | Ảnh chụp giao diện trên máy tính và điện thoại |
+
+## Kết xuất lại chuỗi tách lớp trang chủ
+
+Cài các phụ thuộc theo hướng dẫn ở trên và bảo đảm máy có Google Chrome. Từ thư mục gốc, chạy `node scripts/render-cinema.mjs`. Tập lệnh tự mở máy chủ Vite cục bộ và dùng Chrome để kết xuất mô hình Keyboard3D của dự án. Không cần chạy trang web trước.
+
+Để đổi màu, sửa `config.keys` (phím chính, phím phụ, phím nhấn) hoặc `config.color` (vỏ) trong `scripts/cinema.jsx` rồi chạy lại lệnh. Kiểm tra đủ 97 tệp WebP 1440 × 1080 từ `public/cinema/000.webp` đến `096.webp` trước khi đưa lên web. Khung đầu dùng cho đầu trang, khung cuối cho chế độ giảm chuyển động. Điện thoại tải cách ba khung, chế độ tiết kiệm dữ liệu tải cách bốn khung. Studio và trang sản phẩm vẫn dùng mô hình 3D tương tác.

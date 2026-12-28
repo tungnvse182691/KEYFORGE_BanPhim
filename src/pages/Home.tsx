@@ -1,12 +1,7 @@
-import { lazy, Suspense, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
-import Fallback, { hasWebGL } from "../components/ui/Fallback";
-const Scene = lazy(() => import("../components/three/Scene"));
-const supported = hasWebGL();
+import { ArrowUpRight } from "lucide-react";
 import Anatomy from "./Anatomy";
 export default function Home() {
-  const [view, set] = useState(0);
   return (
     <>
       <main className="hero">
@@ -30,41 +25,29 @@ export default function Home() {
             <Link to="/shop">Xem cửa hàng</Link>
           </div>
         </section>
-        <figure>
-          <Fallback>
-            {supported ? (
-              <Suspense fallback={<Fallback />}>
-                <Scene view={view} />
-              </Suspense>
-            ) : null}
-          </Fallback>
-          {supported && (
-            <figcaption className="flex items-center justify-center gap-5">
-              <button
-                aria-label="Góc trước"
-                onClick={() => set((view + 2) % 3)}
-              >
-                <ChevronLeft />
-              </button>
-              <div aria-live="polite">
-                {["Góc nghiêng", "Nhìn từ trên", "Góc đối diện"][view]}
-                <div className="dots">
-                  {[0, 1, 2].map((i) => (
-                    <i key={i} className={view === i ? "chosen" : ""} />
-                  ))}
-                </div>
-              </div>
-              <button
-                aria-label="Góc tiếp theo"
-                onClick={() => set((view + 1) % 3)}
-              >
-                <ChevronRight />
-              </button>
-            </figcaption>
-          )}
+        <figure
+          onPointerMove={(e) => {
+            if (
+              e.pointerType !== "mouse" ||
+              matchMedia("(prefers-reduced-motion: reduce)").matches
+            )
+              return;
+            const rect = e.currentTarget.getBoundingClientRect();
+            e.currentTarget.style.setProperty(
+              "--tilt",
+              ((e.clientX - rect.left) / rect.width - 0.5) * 3 + "deg",
+            );
+          }}
+          onPointerLeave={(e) => e.currentTarget.style.removeProperty("--tilt")}
+        >
+          <img
+            src="/cinema/000.webp"
+            fetchPriority="high"
+            alt="Bàn phím KEYFORGE màu kem với phím nhấn cam"
+          />
         </figure>
       </main>
-      <Anatomy supported={supported} />
+      <Anatomy />
     </>
   );
 }
