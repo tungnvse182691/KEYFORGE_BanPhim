@@ -1,5 +1,5 @@
 import { layouts } from "../lib/layouts";
-import { lazy, Suspense, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
   Bookmark,
@@ -38,6 +38,7 @@ import Fallback, { hasWebGL } from "../components/ui/Fallback";
 import { Failure, Loading } from "../components/ui/Feedback";
 import "./studio.css";
 
+const steps = ["Bố cục", "Vỏ", "Keycap", "Switch", "Điều khiển", "Phụ kiện"];
 const Scene = lazy(() => import("../components/three/Scene"));
 const storageKey = "keyforge-studio-v1";
 function readSaved(): string[] {
@@ -98,6 +99,16 @@ export function Studio() {
   const [storageError, setStorageError] = useState(false);
   const add = useCart((s) => s.add);
   const isSaved = saved.includes(product.id);
+  const scroller = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState(0);
+  useEffect(() => {
+    const bar = scroller.current?.previousElementSibling;
+    const tab = bar?.children[active] as HTMLElement | undefined;
+    if (bar && tab)
+      bar.scrollTo({
+        left: tab.offsetLeft - (bar.clientWidth - tab.clientWidth) / 2,
+      });
+  }, [active]);
   if (selected && isPending)
     return (
       <main className="page">
@@ -124,7 +135,9 @@ export function Studio() {
     hint?: string,
   ) {
     return (
-      <fieldset>
+      <fieldset
+        data-step={field === "material" || field === "display" ? "" : undefined}
+      >
         <legend>
           {title}
           <span>{labels[config[field]]}</span>
@@ -253,248 +266,293 @@ export function Studio() {
             <small>Chạm hai lần để tắt hoặc mở tiếng.</small>
           </div>
         )}
-        <div className="st-presets">
-          <h2>Cấu hình mẫu</h2>
-          {isPending ? (
-            <p role="status">Đang tải mẫu…</p>
-          ) : error ? (
-            <Failure error={error} retry={refetch} />
-          ) : (
-            <>
-              {!data?.length && <p>Chưa có cấu hình mẫu.</p>}
-              {selected && !preset && (
-                <p>Không tìm thấy mẫu này. Hãy chọn mẫu khác.</p>
-              )}
-              <div>
-                {data?.map((p) => (
-                  <button
-                    key={p.id}
-                    aria-pressed={preset === p}
-                    onClick={() =>
-                      setParams({ preset: p.id }, { replace: true })
-                    }
-                  >
-                    <i style={{ background: p.color }} />
-                    {p.name}
-                  </button>
-                ))}
-              </div>
-            </>
-          )}
-        </div>
       </div>
-      <section className="st-panel">
-        <h2>{preset?.name ?? "Cấu hình của bạn"}</h2>
-        <div className="st-tools">
-          <button
-            onClick={() =>
-              change({
-                layout: pick(bases),
-                material: pick(materials),
-                caseColor: pick(cases),
-                keycapColor: pick(palettes),
-                switch: pick(switches),
-                control: pick(controls),
-                rest: pick(rests),
-                display: pick(displays),
-                profile: pick(profiles),
-              })
-            }
-          >
-            Ngẫu nhiên
-          </button>
-          <button
-            onClick={() => {
-              setParams({}, { replace: true });
-              setVolume(60);
-              setMuted(false);
-              setExploded(false);
-            }}
-          >
-            Đặt lại
-          </button>
-        </div>
-        <fieldset>
-          <legend>
-            Bố cục
-            <span>
-              {config.layout} · {layouts[config.layout].keys.length} phím
-            </span>
-          </legend>
-          <div className="st-layouts">
-            {names(bases).map((layout) => (
-              <button
-                key={layout}
-                aria-pressed={config.layout === layout}
-                onClick={() => change({ layout })}
-              >
-                <b>{layout}</b>
-                <span>{layouts[layout].keys.length} phím</span>
-                <small>{tips[layout]}</small>
-              </button>
-            ))}
-          </div>
-        </fieldset>
-        {options(
-          "material",
-          "Chất liệu vỏ",
-          materials,
-          "Nhựa giảm 400.000₫ · Gỗ thêm 600.000₫",
-        )}
-        <fieldset>
-          <legend>
-            Màu vỏ <span>{config.caseColor}</span>
-          </legend>
-          <div className="st-cases">
-            {names(cases).map((caseColor) => (
-              <button
-                key={caseColor}
-                aria-label={caseColor}
-                title={caseColor}
-                aria-pressed={config.caseColor === caseColor}
-                onClick={() => change({ caseColor })}
-                style={{ background: cases[caseColor] }}
-              >
-                {config.caseColor === caseColor && (
-                  <Check
-                    size={17}
-                    strokeWidth={3}
-                    color={caseColor === "Kem" ? "#141210" : "white"}
-                  />
-                )}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-        <fieldset>
-          <legend>
-            Bộ keycap <span>{config.keycapColor}</span>
-          </legend>
-          <div className="st-palettes">
-            {names(palettes).map((keycapColor) => (
-              <button
-                key={keycapColor}
-                aria-label={keycapColor}
-                title={keycapColor}
-                aria-pressed={config.keycapColor === keycapColor}
-                onClick={() => change({ keycapColor })}
-              >
-                {palettes[keycapColor].map((hex) => (
-                  <i key={hex} style={{ background: hex }} />
-                ))}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-        <fieldset>
-          <legend>
-            Switch<span>{switchLabel[config.switch]}</span>
-          </legend>
-          <div className="st-grid">
-            {names(switches).map((sw) => (
-              <button
-                key={sw}
-                aria-pressed={config.switch === sw}
-                onClick={() => change({ switch: sw })}
-              >
-                {switchLabel[sw]}
-              </button>
-            ))}
-          </div>
-          <p>{switches[config.switch]}</p>
-        </fieldset>
-        <fieldset>
-          <legend>
-            Điều khiển<span>{controls[config.control]}</span>
-          </legend>
-          <div className="st-grid st-controls">
-            {names(controls).map((control) => (
-              <button
-                key={control}
-                aria-pressed={control === config.control}
-                onClick={() => change({ control })}
-              >
-                {controls[control]}
-                <small>
-                  {control === "dial"
-                    ? "Tiêu chuẩn"
-                    : (control === "touch" ? "+" : "") +
-                      money(controlPrice[control])}
-                </small>
-              </button>
-            ))}
-          </div>
-        </fieldset>
-        {options(
-          "display",
-          "Màn hình nhỏ",
-          displays,
-          "Thêm màn hình +500.000₫",
-        )}
-        {options("rest", "Kê tay", rests, "Gỗ +350.000₫ · Da +450.000₫")}
-        {options(
-          "profile",
-          "Độ cao keycap",
-          profiles,
-          "Các độ cao có cùng giá.",
-        )}
-        <dl aria-live="polite">
-          {breakdown(config).map(([label, price], i) => (
-            <div key={label}>
-              <dt>{label}</dt>
-              <dd>
-                {i > 0 && price > 0 ? "+" : ""}
-                {money(price)}
-              </dd>
-            </div>
+      <section className="st-panel" aria-label="Cấu hình bàn phím">
+        <div className="st-tabs" role="group" aria-label="Nhóm lựa chọn">
+          {steps.map((name, i) => (
+            <button
+              key={name}
+              aria-current={active === i ? "location" : undefined}
+              onClick={() => {
+                const panel = scroller.current!;
+                panel.scrollTo({
+                  top:
+                    panel.querySelectorAll<HTMLElement>("[data-step]")[i]
+                      .offsetTop - 16,
+                });
+              }}
+            >
+              {name}
+            </button>
           ))}
-          <div>
-            <dt>Tổng cộng</dt>
-            <dd>{money(product.price)}</dd>
-          </div>
-        </dl>
-        <button
-          className="btn"
-          onClick={() => add(product, 1, studioDescription(config))}
+        </div>
+        <div
+          className="st-scroll"
+          ref={scroller}
+          onScroll={(event) => {
+            const panel = event.currentTarget;
+            const groups = panel.querySelectorAll<HTMLElement>("[data-step]");
+            let index = 0;
+            groups.forEach((group, i) => {
+              if (group.offsetTop <= panel.scrollTop + 20) index = i;
+            });
+            setActive(index);
+          }}
         >
-          <ShoppingBag size={18} />
-          Thêm vào giỏ
-        </button>
-        <button
-          className="st-save"
-          disabled={isSaved}
-          onClick={() => persist([product.id, ...saved])}
-        >
-          {isSaved ? <Check size={16} /> : <Bookmark size={16} />}
-          {isSaved ? "Đã lưu cấu hình" : "Lưu cấu hình"}
-        </button>
-        {storageError && (
-          <p role="alert">Không thể cập nhật bộ nhớ trên thiết bị này.</p>
-        )}
-        {saved.length > 0 && (
-          <div className="st-saved">
-            <h3>Cấu hình đã lưu</h3>
-            {saved.map((id) => {
-              const choice = choicesFromId(id)!;
-              return (
-                <div key={id}>
-                  <button
-                    onClick={() => setParams({ config: id }, { replace: true })}
-                    aria-pressed={product.id === id}
-                  >
-                    {studioDescription(choice)}
-                  </button>
-                  <button
-                    aria-label={"Xóa " + studioDescription(choice)}
-                    onClick={() => persist(saved.filter((v) => v !== id))}
-                  >
-                    <Trash2 size={17} />
-                  </button>
+          <div className="st-presets">
+            <div className="st-actions">
+              <h2>Cấu hình mẫu</h2>{" "}
+              <div className="st-tools">
+                <button
+                  onClick={() =>
+                    change({
+                      layout: pick(bases),
+                      material: pick(materials),
+                      caseColor: pick(cases),
+                      keycapColor: pick(palettes),
+                      switch: pick(switches),
+                      control: pick(controls),
+                      rest: pick(rests),
+                      display: pick(displays),
+                      profile: pick(profiles),
+                    })
+                  }
+                >
+                  Ngẫu nhiên
+                </button>
+                <button
+                  onClick={() => {
+                    setParams({}, { replace: true });
+                    setVolume(60);
+                    setMuted(false);
+                    setExploded(false);
+                  }}
+                >
+                  Đặt lại
+                </button>
+              </div>
+            </div>
+            {isPending ? (
+              <p role="status">Đang tải mẫu…</p>
+            ) : error ? (
+              <Failure error={error} retry={refetch} />
+            ) : (
+              <>
+                {!data?.length && <p>Chưa có cấu hình mẫu.</p>}
+                {selected && !preset && (
+                  <p>Không tìm thấy mẫu này. Hãy chọn mẫu khác.</p>
+                )}
+                <div>
+                  {data?.map((p) => (
+                    <button
+                      key={p.id}
+                      aria-pressed={preset === p}
+                      onClick={() =>
+                        setParams({ preset: p.id }, { replace: true })
+                      }
+                    >
+                      <i style={{ background: p.color }} />
+                      {p.name}
+                    </button>
+                  ))}
                 </div>
-              );
-            })}
+              </>
+            )}
+          </div>{" "}
+          <fieldset data-step="">
+            <legend>
+              Bố cục
+              <span>
+                {config.layout} · {layouts[config.layout].keys.length} phím
+              </span>
+            </legend>
+            <div className="st-layouts">
+              {names(bases).map((layout) => (
+                <button
+                  key={layout}
+                  aria-pressed={config.layout === layout}
+                  onClick={() => change({ layout })}
+                >
+                  <b>{layout}</b>
+                  <span>{layouts[layout].keys.length} phím</span>
+                  <small>{tips[layout]}</small>
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          {options(
+            "material",
+            "Chất liệu vỏ",
+            materials,
+            "Nhựa giảm 400.000₫ · Gỗ thêm 600.000₫",
+          )}
+          <fieldset>
+            <legend>
+              Màu vỏ <span>{config.caseColor}</span>
+            </legend>
+            <div className="st-cases">
+              {names(cases).map((caseColor) => (
+                <button
+                  key={caseColor}
+                  aria-label={caseColor}
+                  title={caseColor}
+                  aria-pressed={config.caseColor === caseColor}
+                  onClick={() => change({ caseColor })}
+                  style={{ background: cases[caseColor] }}
+                >
+                  {config.caseColor === caseColor && (
+                    <Check
+                      size={17}
+                      strokeWidth={3}
+                      color={caseColor === "Kem" ? "#141210" : "white"}
+                    />
+                  )}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset data-step="">
+            <legend>
+              Bộ keycap <span>{config.keycapColor}</span>
+            </legend>
+            <div className="st-palettes">
+              {names(palettes).map((keycapColor) => (
+                <button
+                  key={keycapColor}
+                  aria-label={keycapColor}
+                  title={keycapColor}
+                  aria-pressed={config.keycapColor === keycapColor}
+                  onClick={() => change({ keycapColor })}
+                >
+                  {palettes[keycapColor].map((hex) => (
+                    <i key={hex} style={{ background: hex }} />
+                  ))}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset data-step="">
+            <legend>
+              Switch<span>{switchLabel[config.switch]}</span>
+            </legend>
+            <div className="st-grid">
+              {names(switches).map((sw) => (
+                <button
+                  key={sw}
+                  aria-pressed={config.switch === sw}
+                  onClick={() => change({ switch: sw })}
+                >
+                  {switchLabel[sw]}
+                </button>
+              ))}
+            </div>
+            <p>{switches[config.switch]}</p>
+          </fieldset>
+          <fieldset data-step="">
+            <legend>
+              Điều khiển<span>{controls[config.control]}</span>
+            </legend>
+            <div className="st-grid st-controls">
+              {names(controls).map((control) => (
+                <button
+                  key={control}
+                  aria-pressed={control === config.control}
+                  onClick={() => change({ control })}
+                >
+                  {controls[control]}
+                  <small>
+                    {control === "dial"
+                      ? "Tiêu chuẩn"
+                      : (control === "touch" ? "+" : "") +
+                        money(controlPrice[control])}
+                  </small>
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          <div className="st-accessories">
+            {options(
+              "display",
+              "Màn hình nhỏ",
+              displays,
+              "Thêm màn hình +500.000₫",
+            )}
+            {options("rest", "Kê tay", rests, "Gỗ +350.000₫ · Da +450.000₫")}
+            {options(
+              "profile",
+              "Độ cao keycap",
+              profiles,
+              "Các độ cao có cùng giá.",
+            )}
+            <dl aria-label="Chi tiết giá">
+              {breakdown(config).map(([label, price], i) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>
+                    {i > 0 && price > 0 ? "+" : ""}
+                    {money(price)}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            {saved.length > 0 && (
+              <div className="st-saved">
+                <h3>Cấu hình đã lưu</h3>
+                {saved.map((id) => {
+                  const choice = choicesFromId(id)!;
+                  return (
+                    <div key={id}>
+                      <button
+                        onClick={() =>
+                          setParams({ config: id }, { replace: true })
+                        }
+                        aria-pressed={product.id === id}
+                      >
+                        {studioDescription(choice)}
+                      </button>
+                      <button
+                        aria-label={"Xóa " + studioDescription(choice)}
+                        onClick={() => persist(saved.filter((v) => v !== id))}
+                      >
+                        <Trash2 size={17} />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
-        )}
+        </div>
+        <div className="st-summary">
+          <div>
+            <strong aria-live="polite">
+              <span className="sr-only">Tổng cộng </span>
+              {money(product.price)}
+            </strong>
+            <span>
+              {config.layout} · {materials[config.material]} ·{" "}
+              {config.caseColor} · {switchLabel[config.switch]}
+            </span>
+          </div>
+          <button
+            className="btn"
+            onClick={() => add(product, 1, studioDescription(config))}
+          >
+            <ShoppingBag size={18} />
+            Thêm vào giỏ
+          </button>
+          <button
+            className="st-save"
+            disabled={isSaved}
+            onClick={() => persist([product.id, ...saved])}
+          >
+            {isSaved ? <Check size={16} /> : <Bookmark size={16} />}
+            <span>{isSaved ? "Đã lưu cấu hình" : "Lưu cấu hình"}</span>
+          </button>
+          {storageError && (
+            <p role="alert">Không thể cập nhật bộ nhớ trên thiết bị này.</p>
+          )}
+        </div>{" "}
       </section>
     </main>
   );
