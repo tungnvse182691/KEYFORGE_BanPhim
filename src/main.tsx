@@ -1,3 +1,9 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useEffect } from "react";
+import { useCart } from "./store/cart";
+import { Shop, ProductDetail } from "./pages/Shop";
+import { CartDrawer, Cart, Checkout, OrderPage } from "./pages/Cart";
+import { Collections, Studio } from "./pages/Collections";
 import { createRoot } from "react-dom/client";
 import { useState } from "react";
 import {
@@ -21,6 +27,15 @@ const pages: Record<string, string> = {
 function App() {
   const [open, toggle] = useState(false);
   const { pathname } = useLocation();
+  const count = useCart((s) =>
+    s.items.reduce((n, item) => n + item.quantity, 0),
+  );
+  const openCart = useCart((s) => s.open);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    toggle(false);
+    useCart.getState().close();
+  }, [pathname]);
   return (
     <>
       <header>
@@ -52,13 +67,17 @@ function App() {
               ))}
           </nav>
           <div className="flex items-center gap-5">
-            <Link
+            <button
               className="cart flex items-center gap-2"
-              aria-label="Giỏ hàng, 0 sản phẩm"
-              to="/cart"
+              aria-label={"Giỏ hàng, " + count + " sản phẩm"}
+              onClick={() => {
+                toggle(false);
+                openCart();
+              }}
             >
-              <ShoppingBag size={21} /> <span>0</span>
-            </Link>
+              <ShoppingBag size={21} />
+              <span>{count}</span>
+            </button>
             <button
               className="md:hidden"
               aria-label="Danh mục"
@@ -70,16 +89,31 @@ function App() {
           </div>
         </div>
       </header>
+      <CartDrawer />
       <Routes>
-        <Route path="/" element={<Home />} />
+        <Route path="/shop" element={<Shop />} />
+        <Route path="/shop/:id" element={<ProductDetail />} />
+        <Route path="/studio" element={<Studio />} />
+        <Route path="/cart" element={<Cart />} />
+        <Route path="/checkout" element={<Checkout />} />
+        <Route path="/order/:id" element={<OrderPage />} />
+        <Route
+          path="/"
+          element={
+            <>
+              <Home />
+              <Collections />
+            </>
+          }
+        />
         <Route
           path="*"
           element={
             <main className="grid place-content-center text-center">
-              <small>{pages[pathname] ?? "KEYFORGE"}</small>
-              <h1>
-                Đang dựng<span>.</span>
+              <h1 className="page-title">
+                404<span>.</span>
               </h1>
+              <p className="mb-6">Không tìm thấy trang này.</p>
               <Link className="flex justify-center gap-2" to="/">
                 <ArrowLeft />
                 Về trang chủ
@@ -95,8 +129,24 @@ function App() {
     </>
   );
 }
-createRoot(document.getElementById("root")!).render(
-  <BrowserRouter>
-    <App />
-  </BrowserRouter>,
-);
+const client = new QueryClient({
+  defaultOptions: { queries: { retry: false, staleTime: 60000 } },
+});
+async function start() {
+  const mock = import.meta.env.VITE_MOCK;
+  if (mock === "true" || (import.meta.env.DEV && mock !== "false")) {
+    const { worker } = await import("./mocks/browser");
+    await worker.start();
+  }
+  createRoot(document.getElementById("root")!).render(
+    <QueryClientProvider client={client}>
+      <BrowserRouter>
+        <App />
+      </BrowserRouter>
+    </QueryClientProvider>,
+  );
+}
+void start().catch(() => {
+  document.getElementById("root")!.innerText =
+    "Không thể khởi động cửa hàng. Vui lòng tải lại trang.";
+});

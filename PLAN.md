@@ -37,3 +37,11 @@ Giảm tải GPU bằng cách dùng chung hình học và bản đồ chữ, gi�
 - zod 4.6.7
 - zustand 5.1.1
 - postprocessing 6.39.6
+
+## Giai đoạn 1 — Cửa hàng
+
+Chạy `npm run dev` tại thư mục dự án và mở http://localhost:5173. MSW khởi động trước React khi chạy dev. Đặt VITE_MOCK=false trong .env.local rồi khởi động lại để tắt và dùng máy chủ thật cùng nguồn tại /api. Bản build mặc định tắt mock. Đặt VITE_MOCK=true trước khi build để xem thử với dữ liệu mẫu. Khi triển khai cần chuyển hướng các đường dẫn giao diện về index.html.
+
+MSW tạo độ trễ 300–700 ms. Giá và tồn kho được kiểm tra lại khi đặt hàng. Giỏ hàng và đơn mẫu lưu trong localStorage của trình duyệt theo từng nguồn, bao gồm thông tin người nhận. Chỉ nhập dữ liệu thử nghiệm. Xóa dữ liệu trang để đặt lại. Chưa có thanh toán thật hay đồng bộ giữa thiết bị.
+
+Studio nhận mã cấu hình qua /studio?preset=... và hiển thị bản xem trước. Chỉnh vật liệu 3D dành cho giai đoạn 2.

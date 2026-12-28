@@ -64,12 +64,12 @@ main {
   min-height: max(49vw, calc(100svh - var(--head) - 68px));
   overflow: hidden;
 }
-section {
+.hero section {
   margin-left: var(--pad);
   position: relative;
   z-index: 1;
 }
-small {
+.hero small {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -77,22 +77,22 @@ small {
   font: bold 13px monospace;
   letter-spacing: 2px;
 }
-small i {
+.hero small i {
   width: 36px;
   height: 3px;
   background: #e85d1f;
 }
-h1 {
+.hero h1 {
   font-size: 9.3vw;
   font-weight: 830;
   line-height: 0.96;
   letter-spacing: -0.065em;
   margin: 2vw 0 2.5vw -0.055em;
 }
-h1 span {
+.hero h1 span {
   color: #e85d1f;
 }
-p {
+.hero p {
   max-width: 27vw;
   font-size: clamp(16px, 1.35vw, 24px);
   line-height: 1.6;
@@ -133,7 +133,7 @@ nav a:hover,
 .cart:hover {
   color: #cb460b;
 }
-figure {
+.hero figure {
   position: absolute;
   right: 0;
   width: 62%;
@@ -264,18 +264,18 @@ footer {
     min-height: calc(100svh - 128px);
     padding: 36px 0 18px;
   }
-  section {
+  .hero section {
     margin: 0;
     width: 88%;
   }
-  small {
+  .hero small {
     font-size: 11px;
   }
-  h1 {
+  .hero h1 {
     font-size: min(19vw, 98px);
     margin: 20px 0 22px;
   }
-  p {
+  .hero p {
     max-width: 365px;
     font-size: 16px;
   }
@@ -287,7 +287,7 @@ footer {
     padding: 0 4vw;
     flex: auto;
   }
-  figure {
+  .hero figure {
     position: relative;
     transform: none;
     width: 100%;
@@ -304,7 +304,7 @@ footer {
   }
 }
 
-figure canvas {
+.hero figure canvas {
   mask-image: linear-gradient(
     90deg,
     transparent,
@@ -312,4 +312,129 @@ figure canvas {
     #000 95.5%,
     transparent
   );
+}
+.page {
+  width: 100%;
+  max-width: 1320px;
+  padding: clamp(32px, 4vw, 64px) 4vw 80px;
+  margin: auto;
+}
+.page-title,
+.collection-head h2,
+.studio-preview h2 {
+  font-weight: 800;
+  font-size: clamp(38px, 5vw, 72px);
+  line-height: 1.1;
+  letter-spacing: -0.055em;
+  margin-bottom: 32px;
+}
+.page-title span {
+  color: #e85d1f;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 650;
+  border-radius: 40px;
+  background: #e85d1f;
+  color: white;
+  min-height: 48px;
+  padding: 12px 23px;
+  border: 1px solid transparent;
+}
+.btn.secondary {
+  background: transparent;
+  color: #141210;
+  border-color: #14121070;
+}
+.btn:hover {
+  background: #141210;
+  color: white;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+.product-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 38px 22px;
+}
+.collection-head,
+.collection-head a,
+.preset b {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.collection-head {
+  margin-bottom: 30px;
+}
+.collection-head a {
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
+}
+.collection-head h2,
+.studio-preview h2 {
+  font-size: clamp(28px, 3vw, 48px);
+  margin: 0;
+}
+.preset {
+  padding: 24px;
+  background: #ebe5da;
+  border-radius: 18px;
+  border: 1px solid transparent;
+}
+.preset:hover,
+.preset[aria-current] {
+  border-color: #e85d1f;
+}
+.preset > svg {
+  margin: 15px auto 32px;
+}
+.preset b {
+  font-size: 19px;
+  letter-spacing: -0.04em;
+}
+.preset p,
+.studio-preview p {
+  font-size: 14px;
+  color: #625a51;
+  margin: 6px 0 12px;
+}
+.studio-preview {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  align-items: center;
+  gap: 6vw;
+  padding: 5vw;
+  background: #ebe5da;
+  margin-bottom: 32px;
+  border-radius: 20px;
+}
+@media (max-width: 1140px) {
+  .product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 650px) {
+  .page {
+    padding-inline: 6vw;
+  }
+  .product-grid,
+  .studio-preview {
+    grid-template-columns: 1fr;
+    gap: 30px;
+  }
+  .collection-head {
+    flex-wrap: wrap;
+  }
+  .collection-head h2 {
+    width: 100%;
+  }
 }
