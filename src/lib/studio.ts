@@ -6,6 +6,11 @@ export const switches = {
   Tactile: "Khấc nhẹ dưới đầu ngón tay khi nhận phím.",
   Clicky: "Khấc rõ, kêu tách theo từng lần nhấn.",
 };
+export const switchLabel: Record<keyof typeof switches, string> = {
+  Linear: "Tuyến tính",
+  Tactile: "Xúc giác",
+  Clicky: "Có tiếng nhấp",
+};
 export const cases = {
   Kem: "#e4d9bf",
   Đen: "#252524",
@@ -69,7 +74,9 @@ export function studioDescription(
     " · Keycap " +
     p.keycapColor +
     " · Switch " +
-    p.switch
+    (Object.hasOwn(switchLabel, p.switch)
+      ? switchLabel[p.switch as Choices["switch"]]
+      : p.switch)
   );
 }
 export function studioProduct(c: StudioConfig): Product {

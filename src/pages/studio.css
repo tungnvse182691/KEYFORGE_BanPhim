@@ -283,3 +283,27 @@
     top: 0;
   }
 }
+
+.st-presets {
+  min-height: 130px;
+}
+@media (max-width: 950px) {
+  .studio button {
+    min-height: 44px;
+  }
+  .st-cases {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+  .st-cases button {
+    width: 44px;
+    justify-self: center;
+  }
+  .st-saved button:last-child {
+    min-width: 44px;
+  }
+  .st-presets {
+    min-height: 155px;
+  }
+}

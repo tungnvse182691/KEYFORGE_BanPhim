@@ -27,6 +27,7 @@ import {
   type CartItem,
   type Customer,
 } from "../lib/types";
+import { studioDescription } from "../lib/studio";
 import { remaining, useCart } from "../store/cart";
 import "./cart.css";
 
@@ -71,9 +72,11 @@ function Lines({
                 {product.name}
               </Link>
               <div>
-                {configuration
-                  ? "Studio · " + configuration
-                  : product.layout + " · " + product.switch}
+                {product.id.startsWith("studio-")
+                  ? "Studio · " + studioDescription(product)
+                  : configuration
+                    ? configuration
+                    : product.layout + " · " + product.switch}
               </div>
               {editable ? (
                 <>
@@ -86,7 +89,9 @@ function Lines({
                       >
                         <Minus size={15} />
                       </button>
-                      <output>{quantity}</output>
+                      <output aria-label={"Số lượng " + product.name}>
+                        {quantity}
+                      </output>
                       <button
                         aria-label={"Tăng số lượng " + product.name}
                         disabled={full}
@@ -206,7 +211,12 @@ export function CartDrawer() {
         </div>
         {items.length ? (
           <>
-            <div className="bag-scroll">
+            <div
+              className="bag-scroll"
+              tabIndex={0}
+              role="region"
+              aria-label="Sản phẩm trong giỏ"
+            >
               <Lines items={items} editable />
             </div>
             <Costs amounts={totals(items)} />
@@ -253,7 +263,7 @@ export function Cart() {
 const fields = [
   ["name", "Họ và tên", "text", "name", "Nguyễn Minh Anh"],
   ["phone", "Số điện thoại", "tel", "tel", "0912345678"],
-  ["email", "Email", "email", "email", "anh@example.com"],
+  ["email", "Thư điện tử", "email", "email", "anh@example.com"],
   [
     "address",
     "Địa chỉ giao hàng",
@@ -321,6 +331,9 @@ export function Checkout() {
         <div className="bag-columns">
           <form id="checkout" noValidate onSubmit={submit}>
             <h2>Thông tin nhận hàng</h2>
+            <p className="bag-notice">
+              Đây là bản dựng thử. Vui lòng dùng thông tin mẫu.
+            </p>
             <fieldset disabled={mutation.isPending} className="bag-fields">
               {fields.map(([name, label, type, autoComplete, placeholder]) => {
                 const attrs = {
@@ -390,7 +403,7 @@ export function OrderPage() {
   if (!data)
     return (
       <main className="page">
-        <Loading />
+        <Loading variant="order" />
       </main>
     );
   const { customer, items, status } = data;

@@ -1,9 +1,9 @@
 import { lazy, Suspense, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
-import Fallback from "../components/ui/Fallback";
+import Fallback, { hasWebGL } from "../components/ui/Fallback";
 const Scene = lazy(() => import("../components/three/Scene"));
-const supported = !!document.createElement("canvas").getContext("webgl2");
+const supported = hasWebGL();
 import Anatomy from "./Anatomy";
 export default function Home() {
   const [view, set] = useState(0);

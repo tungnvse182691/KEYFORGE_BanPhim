@@ -27,12 +27,14 @@
   letter-spacing: 1.3px;
   text-transform: uppercase;
 }
-.anatomy-copy small,
+.anatomy-copy small {
+  color: #a63d0d;
+}
 .anatomy-copy h2 span {
   color: #e85d1f;
 }
 .anatomy-copy small span {
-  color: #766e63;
+  color: #645d54;
 }
 .anatomy-copy small:before {
   content: "";

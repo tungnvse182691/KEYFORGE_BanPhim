@@ -21,9 +21,9 @@ function subscribe(update: () => void) {
 }
 const layers = [
   ["Keycap PBT", "Chạm là biết khác."],
-  ["Plate nhôm", "Cứng cáp, gõ đầm tay."],
+  ["Tấm nhôm", "Cứng cáp, gõ đầm tay."],
   ["Switch", "Ba cảm giác gõ, một lựa chọn của bạn."],
-  ["PCB", "Mạch in phủ xanh, hàn chắc từng điểm."],
+  ["Bảng mạch", "Mạch in phủ xanh, hàn chắc từng điểm."],
   ["Vỏ nhôm", "Nguyên khối, nặng tay, bền bỉ."],
 ];
 

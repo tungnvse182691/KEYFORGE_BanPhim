@@ -182,9 +182,9 @@
   letter-spacing: -0.02em;
   white-space: nowrap;
 }
-.board-buy button:hover {
+.board-buy button:enabled:hover {
   background: #e85d1f;
-  color: #fff;
+  color: #141210;
   border-color: #e85d1f;
 }
 .catalog-empty {
@@ -342,5 +342,35 @@
 @media (prefers-reduced-motion: reduce) {
   .board-tilt {
     transition: none;
+  }
+}
+
+.catalog-search:focus-within {
+  outline: 2px solid #141210;
+  outline-offset: 3px;
+}
+.board-back:hover,
+.collection-head a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.board-controls > div button:enabled:hover {
+  background: #14121012;
+  border-radius: 50%;
+}
+@media (max-width: 880px), (pointer: coarse) {
+  .board-buy button,
+  .catalog-layout button,
+  .catalog-selects select,
+  .board-controls > div button,
+  .board-back,
+  .collection-head a {
+    min-height: 44px;
+  }
+  .board-controls > div button {
+    min-width: 44px;
+  }
+  .catalog-search input {
+    font-size: 16px;
   }
 }

@@ -1,17 +1,10 @@
-import {
-  Component,
-  Suspense,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
   ContactShadows,
   OrbitControls,
   Environment,
+  Lightformer,
   AdaptiveDpr,
   PerformanceMonitor,
 } from "@react-three/drei";
@@ -35,15 +28,26 @@ function useMedia(query: string) {
   }, [query]);
   return value;
 }
-class OptionalLight extends Component<{ children: ReactNode }> {
-  state = { offline: false };
-  static getDerivedStateFromError() {
-    return { offline: true };
-  }
-  render() {
-    return this.state.offline ? null : this.props.children;
-  }
-}
+// One local lighting capture per canvas, including when the network is offline.
+const StudioLight = memo(function StudioLight() {
+  return (
+    <Environment resolution={64} frames={1} environmentIntensity={0.32}>
+      <color attach="background" args={["#9a9790"]} />
+      <Lightformer
+        position={[0, 5, 0]}
+        rotation-x={Math.PI / 2}
+        scale={[10, 6, 1]}
+        intensity={2}
+      />
+      <Lightformer
+        position={[-5, 1, 0]}
+        rotation-y={Math.PI / 2}
+        scale={[8, 2, 1]}
+        intensity={3}
+      />
+    </Environment>
+  );
+});
 
 // A baked contact shadow follows the case as the stack opens. Keeping it in
 // model space avoids extra depth passes and a scaled shadow camera.
@@ -170,7 +174,8 @@ function Product({
         <OrbitControls
           enablePan={false}
           enableZoom={false}
-          enableDamping
+          enableDamping={!still}
+          regress
           dampingFactor={0.09}
           minPolarAngle={0.17}
           maxPolarAngle={1.39}
@@ -204,6 +209,13 @@ function Product({
     </>
   );
 }
+// AdaptiveDpr restores the original resolution on cleanup. Apply the slow
+// device cap after that cleanup, even if a drag was in progress.
+function CappedDpr() {
+  const setDpr = useThree((s) => s.setDpr);
+  useEffect(() => setDpr(1), [setDpr]);
+  return null;
+}
 export default function Scene(props: SceneProps) {
   const container = useRef<HTMLDivElement>(null!);
   const [visible, setVisible] = useState(false);
@@ -216,42 +228,49 @@ export default function Scene(props: SceneProps) {
   }, []);
   const wide = useMedia("(min-width:768px)"),
     still = useMedia("(prefers-reduced-motion: reduce)");
-  const [slow, set] = useState(false);
+  const coarse = useMedia("(pointer: coarse)");
+  const [slow, setSlow] = useState(() => navigator.hardwareConcurrency <= 4);
+  const dpr = slow ? 1 : MathUtils.clamp(window.devicePixelRatio, 1, 1.75);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    if (visible) setMounted(true);
+  }, [visible]);
   return (
     <div
       style={{ width: "100%", height: "100%" }}
       ref={container}
       data-key-count={layouts[props.config?.layout ?? "75%"].keys.length}
     >
-      <Canvas
-        orthographic
-        camera={{ position: [0, 22, 18], zoom: 35, near: 0.1, far: 200 }}
-        dpr={[1, 1.75]}
-        frameloop={!visible ? "never" : still ? "demand" : "always"}
-        onCreated={({ gl }) => {
-          gl.setClearColor(0, 0);
-        }}
-        gl={{ alpha: true, antialias: true }}
-      >
-        <hemisphereLight intensity={0.55} groundColor="#bcafa0" />
-        <directionalLight position={[-8, 14, 6]} intensity={1.45} />
-        <directionalLight position={[6, 4, -6]} intensity={0.35} />
-        <OptionalLight>
-          <Suspense fallback={null}>
-            <Environment preset="studio" environmentIntensity={0.21} />
-          </Suspense>
-        </OptionalLight>
-        <Product {...props} still={still} />
-        <PerformanceMonitor onDecline={() => set(true)} />
-        <AdaptiveDpr />
-        {wide && !slow && (
-          <EffectComposer multisampling={2}>
-            <Bloom intensity={0.025} luminanceThreshold={0.93} />
-            <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
-            <Vignette offset={0.4} darkness={0.12} />
-          </EffectComposer>
-        )}
-      </Canvas>
+      {mounted && (
+        <Canvas
+          orthographic
+          camera={{ position: [0, 22, 18], zoom: 35, near: 0.1, far: 200 }}
+          dpr={dpr}
+          performance={{ min: 1 / dpr }}
+          frameloop={!visible ? "never" : still ? "demand" : "always"}
+          onCreated={({ gl }) => {
+            gl.setClearColor(0, 0);
+          }}
+          gl={{ alpha: true, antialias: true }}
+        >
+          <hemisphereLight intensity={0.55} groundColor="#bcafa0" />
+          <directionalLight position={[-8, 14, 6]} intensity={1.45} />
+          <directionalLight position={[6, 4, -6]} intensity={0.35} />
+          <StudioLight />
+          <Product {...props} still={still} />
+          {visible && !still && !slow && (
+            <PerformanceMonitor onDecline={() => setSlow(true)} />
+          )}
+          {slow ? <CappedDpr /> : <AdaptiveDpr />}
+          {wide && !coarse && !slow && (
+            <EffectComposer multisampling={2}>
+              <Bloom intensity={0.025} luminanceThreshold={0.93} />
+              <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
+              <Vignette offset={0.4} darkness={0.12} />
+            </EffectComposer>
+          )}
+        </Canvas>
+      )}
     </div>
   );
 }

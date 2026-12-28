@@ -58,7 +58,13 @@ export function ProductCard({ product }: { product: Product }) {
       </Link>
       <div className="board-buy">
         <strong>{money(product.price)}</strong>
-        <button disabled={available <= 0} onClick={() => add(product)}>
+        <button
+          disabled={available <= 0}
+          aria-label={
+            available > 0 ? "Thêm vào giỏ " + product.name : undefined
+          }
+          onClick={() => add(product)}
+        >
           <Plus size={16} />
           {!product.stock
             ? "Hết hàng"
@@ -182,7 +188,7 @@ export function Shop() {
       {error ? (
         <Failure error={error} retry={refetch} />
       ) : !products ? (
-        <Loading />
+        <Loading count={8} />
       ) : products.length ? (
         <div className="product-grid">
           {products.map((product) => (
@@ -190,7 +196,7 @@ export function Shop() {
           ))}
         </div>
       ) : (
-        <div className="catalog-empty">
+        <div className="catalog-empty" role="status">
           <h2>
             {data?.length
               ? "Không tìm thấy bàn phím phù hợp"
@@ -226,7 +232,7 @@ export function ProductDetail() {
       ) : data ? (
         <Detail key={id} product={data} />
       ) : (
-        <Loading />
+        <Loading variant="detail" />
       )}
     </main>
   );

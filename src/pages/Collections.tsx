@@ -1,7 +1,12 @@
 import { Link } from "react-router-dom";
 import { ArrowUpRight } from "lucide-react";
 import { useProducts, usePresets } from "../lib/api";
-import { configure, fromPreset, studioProduct } from "../lib/studio";
+import {
+  configure,
+  fromPreset,
+  studioProduct,
+  switchLabel,
+} from "../lib/studio";
 import { money } from "../lib/types";
 import { ProductCard } from "./Shop";
 import { Keyboard } from "../components/ui/Keyboard";
@@ -42,7 +47,7 @@ export function Collections() {
 }
 function Presets() {
   const { data, isPending, error, refetch } = usePresets();
-  if (isPending) return <Loading />;
+  if (isPending) return <Loading variant="preset" />;
   if (error) return <Failure error={error} retry={refetch} />;
   if (!data?.length) return <p>Chưa có cấu hình mẫu.</p>;
   return (
@@ -50,7 +55,6 @@ function Presets() {
       {data.map((p) => (
         <Link
           className="preset"
-
           to={"/studio?preset=" + encodeURIComponent(p.id)}
           key={p.id}
         >
@@ -60,7 +64,7 @@ function Presets() {
             <ArrowUpRight size={18} />
           </b>
           <p>
-            {p.layout} · {fromPreset(p).switch}
+            {p.layout} · {switchLabel[fromPreset(p).switch]}
           </p>
           <strong>
             {money(studioProduct(configure(fromPreset(p))).price)}
@@ -70,4 +74,3 @@ function Presets() {
     </div>
   );
 }
-export { Studio } from "./Studio";

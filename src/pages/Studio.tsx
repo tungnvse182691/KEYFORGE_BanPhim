@@ -22,10 +22,11 @@ import {
   studioDescription,
   studioProduct,
   switches,
+  switchLabel,
   type Choices,
 } from "../lib/studio";
 import { useCart } from "../store/cart";
-import Fallback from "../components/ui/Fallback";
+import Fallback, { hasWebGL } from "../components/ui/Fallback";
 import { Failure, Loading } from "../components/ui/Feedback";
 import "./studio.css";
 
@@ -89,35 +90,42 @@ export function Studio() {
           <h1>
             Studio<span>.</span>
           </h1>
-          <button
-            className="st-layers"
-            aria-pressed={exploded}
-            onClick={() => setExploded(!exploded)}
-          >
-            <Layers size={16} />
-            {exploded ? "Lắp lại" : "Tách lớp"}
-          </button>
+          {hasWebGL() && (
+            <button
+              className="st-layers"
+              aria-pressed={exploded}
+              onClick={() => setExploded(!exploded)}
+            >
+              <Layers size={16} />
+              {exploded ? "Lắp lại" : "Tách lớp"}
+            </button>
+          )}
         </div>
         <div className="st-view" aria-label={product.description}>
-          <Fallback>
-            <Suspense
-              fallback={<div className="st-wait">Đang dựng bàn phím…</div>}
-            >
-              <Scene mode="studio" config={config} exploded={exploded} />
-            </Suspense>
+          <Fallback config={config}>
+            {hasWebGL() && (
+              <Suspense
+                fallback={<div className="st-wait">Đang dựng bàn phím…</div>}
+              >
+                <Scene mode="studio" config={config} exploded={exploded} />
+              </Suspense>
+            )}
           </Fallback>
         </div>
-        <p className="st-drag">
-          <Rotate3D size={17} /> Kéo để xoay bàn phím
-        </p>
+        {hasWebGL() && (
+          <p className="st-drag">
+            <Rotate3D size={17} /> Kéo để xoay bàn phím
+          </p>
+        )}
         <div className="st-presets">
           <h2>Cấu hình mẫu</h2>
           {isPending ? (
-            <p>Đang tải mẫu…</p>
+            <p role="status">Đang tải mẫu…</p>
           ) : error ? (
             <Failure error={error} retry={refetch} />
           ) : (
             <>
+              {!data?.length && <p>Chưa có cấu hình mẫu.</p>}
               {selected && !preset && (
                 <p>Không tìm thấy mẫu này. Hãy chọn mẫu khác.</p>
               )}
@@ -209,7 +217,7 @@ export function Studio() {
                 aria-pressed={config.switch === sw}
                 onClick={() => change({ switch: sw })}
               >
-                {sw}
+                {switchLabel[sw]}
               </button>
             ))}
           </div>
@@ -221,7 +229,7 @@ export function Studio() {
             <dd>{money(bases[config.layout])}</dd>
           </div>
           <div>
-            <dt>Switch {config.switch}</dt>
+            <dt>Switch {switchLabel[config.switch]}</dt>
             <dd>+{money(product.price - bases[config.layout])}</dd>
           </div>
           <div>

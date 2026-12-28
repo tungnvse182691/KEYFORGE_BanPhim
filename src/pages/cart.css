@@ -341,3 +341,41 @@
     padding: 20px;
   }
 }
+
+.bag-notice {
+  margin: -10px 0 20px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.bag-scroll,
+.bag-drawer {
+  overscroll-behavior: contain;
+}
+.bag-head button {
+  padding: 10px;
+  border-radius: 50%;
+}
+.bag-head button:hover {
+  background: #14121012;
+}
+.bag-tools {
+  flex-wrap: wrap;
+}
+.bag-view {
+  padding-block: 11px;
+  margin-top: 7px;
+}
+.bag-fields :is(input, textarea)::placeholder {
+  color: #71695f;
+}
+@media (max-width: 880px), (pointer: coarse) {
+  .bag-tools button {
+    min-height: 44px;
+  }
+  .bag-counter button {
+    width: 44px;
+  }
+  .bag-panel {
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+}

@@ -3,12 +3,12 @@
 React 19, TypeScript strict, Vite 8.4.6 (npm view, Node 22.15.1), Tailwind 4, Three r188, Fiber 9.8, Drei 10.7. Phiên bản khóa sau khi cài được ghi bên dưới.
 
 - src/components/three chứa mô hình và ánh sáng. src/components/ui chứa điều hướng và hình thay thế. src/pages chứa các trang. src/lib, src/mocks và src/store dành cho tiện ích, dữ liệu mẫu và trạng thái.
-- 0 — Dựng trang chủ, kiểm tra mô hình ở 1440 và 390 px, kiểm tra kiểu và đóng gói.
-- 1 — Mô phỏng API bằng MSW, làm cửa hàng, giỏ hàng và thanh toán.
-- 2 — Tách lớp khi cuộn bằng GSAP, nối lựa chọn trong Studio với vật liệu.
-- 3 — Tối ưu tải, kiểm tra thiết bị, bàn phím và khả năng tiếp cận.
+- 0 — Hoàn thành. Dựng trang chủ, kiểm tra mô hình ở 1440 và 390 px, kiểm tra kiểu và đóng gói.
+- 1 — Hoàn thành. Mô phỏng API bằng MSW, làm cửa hàng, giỏ hàng và thanh toán.
+- 2 — Hoàn thành. Tách lớp khi cuộn bằng GSAP, nối lựa chọn trong Studio với vật liệu.
+- 3 — Hoàn thành. Tối ưu tải, kiểm tra thiết bị, bàn phím và khả năng tiếp cận.
 
-Giảm tải GPU bằng cách dùng chung hình học và bản đồ chữ, giới hạn DPR, giảm độ phân giải khi khung hình chậm và bỏ hậu kỳ trên điện thoại. Tải riêng cảnh 3D, dự phòng CSS khi thiếu WebGL. Chuyển HDRI sang máy chủ riêng trước khi phát hành.
+Giảm tải GPU bằng cách dùng chung hình học và bản đồ chữ, giới hạn DPR, giảm độ phân giải khi khung hình chậm và bỏ hậu kỳ trên điện thoại. Tải riêng cảnh 3D, dự phòng SVG khi thiếu WebGL. Ánh sáng được dựng cục bộ bằng Lightformer.
 
 ## Phiên bản đã cài
 
@@ -48,6 +48,14 @@ MSW tạo độ trễ 300–700 ms. Giá và tồn kho được kiểm tra lại
 
 Trang chủ dùng ScrollTrigger trong vùng cao 460svh. Hero và phần tách lớp dùng chung mô hình với Studio. Mỗi Canvas ngừng vẽ khi ra khỏi màn hình. Chế độ giảm chuyển động hiển thị cả năm mục cùng mô hình tĩnh.
 
-Studio nhận /studio?preset=... hoặc /studio?config=... và lưu danh sách lựa chọn dưới khóa keyforge-studio-v1. Giá tính theo layout và switch. Mẫu Trà xanh được xếp vào nhóm Tactile. API đơn hàng mẫu dựng lại sản phẩm từ mã cấu hình để kiểm tra giá.
+Studio nhận /studio?preset=... hoặc /studio?config=... và lưu danh sách lựa chọn dưới khóa keyforge-studio-v1. Giá tính theo layout và switch. Mẫu Trà xanh được xếp vào nhóm Xúc giác. API đơn hàng mẫu dựng lại sản phẩm từ mã cấu hình để kiểm tra giá.
 
 Khi máy chủ dev đang chạy ở cổng 5173, chạy node check-stage2.mjs với Chrome đã cài để chụp ảnh và kiểm tra tương tác. Có thể truyền riêng scroll, studio hoặc mobile.
+
+## Giai đoạn 3 — Hoàn thiện và kiểm thử
+
+Chạy `npm run dev` tại D:\KEYFORGE và mở http://localhost:5173. Cổng 5173 cố định. Để tắt API mẫu, đặt `VITE_MOCK=false` trong `.env.local` và khởi động lại. Khi đó cần máy chủ cung cấp /api.
+
+Trang chủ, Studio và cảnh Three.js tải riêng. Cửa hàng dùng chung thẻ sản phẩm với trang chủ. Cảnh chỉ khởi tạo khi xuất hiện trong màn hình. DPR giới hạn từ 1 đến 1,75. Thiết bị cảm ứng, màn hình hẹp hoặc máy yếu bỏ hậu kỳ. Khi giảm chuyển động, trang chủ hiển thị đủ năm lớp dưới dạng tĩnh và Studio dừng tự xoay.
+
+Với Chrome đã cài và máy chủ dev đang chạy ở chế độ mẫu, chạy `node check-stage3.mjs` để kiểm tra điều hướng, cuộn hai chiều, giỏ, cấu hình và đặt hàng. Ảnh lưu tại `screenshots/stage3-*.png`. Kiểm tra mã bằng `npm run typecheck` và `npm run build`. Playwright dùng SwiftShader, nên kết quả không đại diện cho tốc độ GPU trên điện thoại thật.
